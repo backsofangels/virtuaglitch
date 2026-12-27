@@ -2,7 +2,7 @@
 import { SCHEDULE_LAG } from '../engine/engine';
 import { getAudioContext, getSound, initAudio, loadBuffer, registerSynthSounds, samples, soundAlias, superdough } from 'superdough';
 
-const KIT = ['sd', 'hh', 'oh', 'cp', 'cb', 'ht', 'lt'];
+const KIT = ['sd', 'hh', 'oh', 'cp', 'cb', 'ht', 'lt', 'cr', 'sh'];
 
 /** The clock of words and sounds alike: seconds of audio time. */
 export const audioTime = (): number => getAudioContext().currentTime;
@@ -24,6 +24,8 @@ export function startAudio(): Promise<void> {
     soundAlias('sbd', 'bd'); // the kick is synthesized
     const base = new URL('samples/', document.baseURI).href;
     await samples(Object.fromEntries(KIT.map((name) => [name, `${name}.wav`])), base);
+    soundAlias('cr', 'crash'); // the long names too
+    soundAlias('sh', 'shaker');
     // fetched ahead but not waited for: a slow connection must not hold back the words
     void Promise.allSettled(KIT.map((name) => loadBuffer(`${base}${name}.wav`, getAudioContext(), name)));
   })());

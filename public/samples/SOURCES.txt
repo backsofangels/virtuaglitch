@@ -9,3 +9,5 @@ cp.wav  Idiophones/Struck Idiophones/Claps/Clap_rr1.wav
 cb.wav  Idiophones/Struck Idiophones/Cowbells/Cowbell1_Normal_v3_rr1_Mid.wav
 ht.wav  Membranophones/Struck Membranophones/Tom 1/Stick/TomH_HitS_v3_rr1_Mid.wav
 lt.wav  Membranophones/Struck Membranophones/Tom 2/Stick/TomL_HitS_v3_rr1_Mid.wav
+cr.wav  Idiophones/Struck Idiophones/Suspended Cymbal 1/susCymb1_hit_f1.wav
+sh.wav  Idiophones/Struck Idiophones/Shaker, Small/Mid_Shaker_Slap_rr1.wav

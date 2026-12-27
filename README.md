@@ -160,7 +160,7 @@ $: note("c2 c2 eb2 g1").s("sawtooth").lpf(700).gain(.6)
 $: text("<FOLLOW THE WHITE RABBIT>*4")
 ```
 
-- Drums: `bd` (synthesized), `sd` `hh` `oh` `cp` `cb` `ht` `lt` (CC0 samples).
+- Drums: `bd` (synthesized), `sd` `hh` `oh` `cp` `cb` `ht` `lt` `cr`/`crash` `sh`/`shaker` (CC0 samples).
 - Synths: `sine` `sawtooth` `square` `triangle` `white` `pink`.
 
 The sample banks of strudel.cc are **not** included, because they do not declare a license: code that names them

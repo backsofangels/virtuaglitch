@@ -147,7 +147,7 @@ export const REFERENCE: Entry[] = [
   { name: 'eachScale', group: 'Per letter', args: '0..5', info: 'Size of each piece.', example: `text('abc').split("letters").eachScale(sine.range(.8, 1.2))`, insert: '.eachScale(sine.range(.8, 1.2))' },
   { name: 'eachY', group: 'Per letter', args: 'multiples of fsize', info: 'Vertical wave.', example: `text('abc').split("letters").eachY(sine.range(-.2, .2))`, insert: '.eachY(sine.range(-.2, .2))' },
 
-  { name: 's', group: 'Sound', args: 'sound name', info: 'Plays a sound. Drums: bd sd hh oh cp cb ht lt. Synths: sine, sawtooth, square, triangle, white, pink.', example: `s("bd sd, hh*8")` },
+  { name: 's', group: 'Sound', args: 'sound name', info: 'Plays a sound. Drums: bd sd hh oh cp cb ht lt, cr (crash), sh (shaker). Synths: sine, sawtooth, square, triangle, white, pink.', example: `s("bd sd, hh*8")` },
   { name: 'note', group: 'Sound', args: 'note names', info: 'Plays notes. Pick the synth with .s().', example: `note("c2 eb2 g2").s("sawtooth")` },
   { name: 'lpf', group: 'Sound', args: 'Hz', info: 'Low-pass filter: a darker sound.', example: `note("c2").s("sawtooth").lpf(600)` },
   { name: 'gain', group: 'Sound', args: '0..1', info: 'Volume.', example: `s("hh*8").gain(.4)` },
