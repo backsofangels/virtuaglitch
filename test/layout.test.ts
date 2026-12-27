@@ -88,3 +88,35 @@ it('blur entrance survives a blur exit, and drop leaves downwards', () => {
   expect(at({ enter: 'blur', exit: 'blur', age: 0 }).blur).toBe(20);
   expect(at({ exit: 'drop', age: 0.99999 }).dy).toBeGreaterThan(300);
 });
+
+it('the opacity never goes back while the movement bounces', () => {
+  for (const ease of Object.keys(EASES) as Ease[]) {
+    const alphas = Array.from({ length: 50 }, (_, i) => layout(word({ enter: 'up', ease, anim: 0.5, age: i / 100 }), measure)[0].alpha);
+    alphas.forEach((alpha, i) => expect(alpha).toBeGreaterThanOrEqual(alphas[i - 1] ?? 0));
+  }
+});
+
+it('the word is whole between a long entrance and a long exit', () => {
+  const over = { split: 'letters', enter: 'up', exit: 'up', anim: 0.5, stagger: 0.2 } as const;
+  for (const piece of layout(word({ ...over, age: 0.5 }), measure)) {
+    expect(piece.alpha).toBeCloseTo(1);
+    expect(piece.dy).toBeCloseTo(0);
+  }
+});
+
+it('scramble keeps the left edge still', () => {
+  const uneven = (text: string) => [...text].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
+  for (const age of [0.01, 0.05, 0.1, 0.5]) {
+    const [piece] = layout(word({ text: 'WIMMIWI', enter: 'scramble', ease: 'linear', age }), uneven);
+    expect(piece.dx - uneven(piece.text) / 2).toBeCloseTo(-uneven('WIMMIWI') / 2);
+  }
+});
+
+it('with overlap the old word keeps its distance from the new one', () => {
+  for (const age of [0.02, 0.1, 0.2]) {
+    const over = { enter: 'rise', exit: 'rise', ease: 'expo', anim: 0.3, overlap: 1 } as const;
+    const [fresh] = layout(word({ ...over, age }), measure);
+    const [old] = layout(word({ ...over, age: 1 + age }), measure);
+    expect(fresh.mask! - old.mask!).toBeCloseTo(1);
+  }
+});

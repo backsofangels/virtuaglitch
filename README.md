@@ -47,9 +47,9 @@ The full list, with an example for each function, is in the **Reference** tab of
 | Text | `text` `line` `split` `block` `font` |
 | Look | `fsize` `weight` `color` `x` `y` `rot` `tracking` `stretchx` `stretchy` `skew` `outline` `box` `underline` `ghost` `extrude` |
 | Composition | `wall` `marquee` `circle` |
-| Animation | `enter` `exit` `ease` `anim` `stagger` |
-| Effects | `glitch` `kaleid` `trail` |
-| Camera | `shake` `camzoom` |
+| Animation | `enter` `exit` `overlap` `ease` `anim` `stagger` `motionblur` |
+| Effects | `glitch` `kaleid` `trail` `glow` `film` |
+| Camera | `shake` `camzoom` `drift` |
 | 3D and media | `tiltx` `tilty` `fill` `backdrop` `knockout` |
 | Per letter | `eachColor` `eachWeight` `eachRot` `eachScale` `eachY` |
 | Tempo | `setbpm` |
@@ -60,14 +60,31 @@ The full list, with an example for each function, is in the **Reference** tab of
 ```js
 text('FOLLOW THE\nWHITE RABBIT')   // \n breaks the line (only inside '...')
   .split("letters")           // letters, words, lines
-  .enter("up")                // fade, up, down, left, right, drop, zoom, spin, flip, blur, wipe, scramble
+  .enter("up")                // fade, up, down, left, right, drop, zoom, spin, flip, blur, wipe, scramble,
+                              // rise (from behind an edge), track (letters close in), slam (from the viewer)
   .exit("spin")
   .stagger(.02)               // delay between one piece and the next, in cycles
 ```
 
 Entrance and exit last 1/8 of a cycle (less for short events): change it with `.anim()`. Pick the curve with
-`.ease()`: `out`, `linear`, `back`, `elastic`, `bounce`. A `stagger` that is too large gets reduced, so every
-letter has time to appear.
+`.ease()`: `out`, `expo`, `smooth`, `linear`, `back`, `elastic`, `bounce`. A `stagger` that is too large gets reduced, so every
+letter has time to appear. With both `enter` and `exit`, each takes at most half of the event.
+
+The exit normally ends with the event. `.overlap(1)` plays it over the next word instead, so one pushes the
+other away; values in between split it.
+
+### Film look
+
+```js
+text("<IN_A_WORLD OF_NOISE>").font("bebas").fsize(260)
+  .split("letters").enter("rise").exit("rise").overlap(1)
+  .ease("expo").anim(.4).stagger(.02)
+  .motionblur(.7)             // blurs what moves
+  .glow(.5).film(.6)          // light halo; grain, dark corners, colour fringes
+  .drift(.4)                  // slow hand-held camera
+```
+
+`motionblur` draws moving words up to 16 times per frame: leave it out if the picture stutters.
 
 ### A different value for each letter
 
@@ -137,7 +154,8 @@ files. If a file is missing the words are drawn normally and its name is shown b
 ### Song lyrics
 
 Write the lyrics in the **Song** tab, one line at a time; ` / ` breaks a line in two.
-In the code, `line` is the current line: the entrance restarts on every change, the exit does not apply.
+In the code, `line` is the current line: the entrance restarts on every change, and with `.exit()` the old line
+leaves over the new one.
 
 ```js
 text(line).block(.9)          // each line 90% of the screen wide

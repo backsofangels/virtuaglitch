@@ -1,7 +1,8 @@
 // Draws the words of one frame on the 2D canvas that the final shader then reads.
 import { FONTS } from '../engine/fonts';
 import { layout, type Piece } from '../engine/layout';
-import type { Word } from '../engine/scene';
+import { NUMBERS, type NumberEffect } from '../engine/effects';
+import type { Moment, Word } from '../engine/scene';
 import type { Media, Picture } from './media';
 import { createPerspective } from './perspective';
 
@@ -30,6 +31,9 @@ export function createWordPainter(media: Media) {
   const faceCtx = face.getContext('2d')!;
   const under = document.createElement('canvas');
   const underCtx = under.getContext('2d')!;
+  // the depth of one fading piece
+  const solid = document.createElement('canvas');
+  const solidCtx = solid.getContext('2d')!;
   // negative space: one sheet over the screen, with the words cut out of it
   const sheet = document.createElement('canvas');
   const sheetCtx = sheet.getContext('2d')!;
@@ -48,6 +52,36 @@ export function createWordPainter(media: Media) {
   // fill: the letters. stroke: a thick contour. cut: the inside, removed at full strength even while fading
   type Mode = 'fill' | 'stroke' | 'cut';
 
+  /** Moves the origin to the piece, the same way for its letters and for what is behind them. */
+  function place(ctx: CanvasRenderingContext2D, word: Word, piece: Piece) {
+    ctx.translate(piece.dx, piece.dy);
+    ctx.rotate(piece.rot * 2 * Math.PI);
+    ctx.scale(piece.scale, piece.scale * (piece.sy ?? 1));
+    // shortcut: Safari has no canvas filter, there blur is just the fade
+    if (piece.blur) {
+      // the browser blurs the whole canvas unless told where the letters are
+      const extra = (piece.blur * 3) / Math.max(0.01, piece.scale) + (word.outline ?? 0) + (word.extrude ?? 0) + word.fsize * 0.5;
+      const half = ctx.measureText(piece.text).width / 2 + (Math.abs(piece.spacing ?? 0) * piece.text.length) / 2 + extra;
+      ctx.beginPath();
+      ctx.rect(-half, -word.fsize * 0.5 - extra, half * 2, word.fsize + extra * 2);
+      ctx.clip();
+      ctx.filter = `blur(${piece.blur}px)`;
+    }
+    if (piece.spacing) {
+      ctx.letterSpacing = `${parseFloat(ctx.letterSpacing) + piece.spacing}px`;
+      ctx.translate(piece.spacing / 2, 0); // centred text counts the space after the last letter too
+    }
+    if (piece.mask !== undefined) {
+      // room for accents, outline and depth, so nothing pops in when the mask goes away
+      const extra = (word.outline ?? 0) + (word.extrude ?? 0);
+      const half = word.fsize * 0.65 + extra;
+      ctx.beginPath();
+      ctx.rect(-1e4, -half, 2e4, half * 2);
+      ctx.clip();
+      ctx.translate(0, piece.mask * half * 2);
+    }
+  }
+
   /** One copy of the word around the current origin, `depth` pixels of extrusion behind it. */
   function pieces(ctx: CanvasRenderingContext2D, word: Word, list: Piece[], mode: Mode, depth = 0) {
     for (const piece of list) {
@@ -55,11 +89,7 @@ export function createWordPainter(media: Media) {
       ctx.font = cssFont(word, piece.weight ?? word.weight);
       if (piece.color) ctx.fillStyle = piece.color;
       ctx.globalAlpha *= mode === 'cut' ? Math.ceil(piece.alpha) : piece.alpha;
-      ctx.translate(piece.dx, piece.dy);
-      ctx.rotate(piece.rot * 2 * Math.PI);
-      ctx.scale(piece.scale, piece.scale * (piece.sy ?? 1));
-      // shortcut: Safari has no canvas filter, there blur is just the fade
-      if (piece.blur) ctx.filter = `blur(${piece.blur}px)`;
+      place(ctx, word, piece);
       if (piece.reveal) {
         // generous around the text: script fonts stick out of their measured width
         const width = ctx.measureText(piece.text).width + word.fsize * 0.4;
@@ -75,7 +105,19 @@ export function createWordPainter(media: Media) {
         ctx.strokeText(piece.text, 0, 0);
       } else if (depth) {
         ctx.fillStyle = `color-mix(in srgb, ${ctx.fillStyle} 40%, black)`;
-        for (let d = depth; d > 0; d -= 3) ctx.fillText(piece.text, d, d);
+        if (ctx.globalAlpha === 1) for (let d = depth; d > 0; d -= 3) ctx.fillText(piece.text, d, d);
+        else {
+          // overlapping copies would add up to a solid block: join them first, then fade them as one
+          const { width, height } = ctx.canvas;
+          if (solid.width !== width || solid.height !== height) Object.assign(solid, { width, height });
+          solidCtx.resetTransform();
+          solidCtx.clearRect(0, 0, width, height);
+          solidCtx.setTransform(ctx.getTransform());
+          for (const key of ['font', 'letterSpacing', 'textAlign', 'textBaseline', 'fillStyle'] as const) (solidCtx as any)[key] = ctx[key];
+          for (let d = depth; d > 0; d -= 3) solidCtx.fillText(piece.text, d, d);
+          ctx.resetTransform();
+          ctx.drawImage(solid, 0, 0);
+        }
       } else ctx.fillText(piece.text, 0, 0);
       ctx.restore();
     }
@@ -86,16 +128,15 @@ export function createWordPainter(media: Media) {
     for (const piece of list) {
       ctx.save();
       ctx.font = cssFont(word, piece.weight ?? word.weight);
+      place(ctx, word, piece);
       const width = ctx.measureText(piece.text).width;
       const [from, to] = piece.reveal ?? [0, 1];
-      const size = word.fsize * piece.scale;
+      const size = word.fsize;
       ctx.globalAlpha *= piece.alpha;
-      ctx.translate(piece.dx, piece.dy);
-      ctx.rotate(piece.rot * 2 * Math.PI);
       const bar = (color: string, pad: number, top: number, height: number) => {
         ctx.fillStyle = 'transparent'; // kept if the colour is not valid CSS
         ctx.fillStyle = color;
-        const full = width * piece.scale + pad * 2;
+        const full = width + pad * 2;
         ctx.fillRect(-full / 2 + from * full, top, (to - from) * full, height);
       };
       if (word.box) bar(word.box, size * 0.12, -size * 0.55, size * 1.1);
@@ -120,17 +161,53 @@ export function createWordPainter(media: Media) {
 
   type Layer = (ctx: CanvasRenderingContext2D, word: Word, list: Piece[]) => void;
 
+  /** Sets the font of the word and returns its pieces. */
+  function arrange(ctx: CanvasRenderingContext2D, word: Word, w: number, h: number) {
+    ctx.font = cssFont(word, word.weight);
+    ctx.letterSpacing = `${(word.tracking ?? 0) * word.fsize}px`;
+    return layout(word, (text) => ctx.measureText(text).width, { w, h });
+  }
+
+  /** How many instants the motion between two moments with the same words needs, so that the copies do not show. */
+  function steps(now: Moment, then: Moment, w: number, h: number) {
+    let most = 1;
+    now.words.forEach((word, index) => {
+      const old = then.words[index];
+      const [list, before] = [arrange(solidCtx, word, w, h), arrange(solidCtx, old, w, h)];
+      const far = (key: NumberEffect) => Math.abs((word[key] ?? NUMBERS[key][0]) - (old[key] ?? NUMBERS[key][0]));
+      const reach = Math.max(word.circle ?? 0, ...list.map((piece) => Math.abs(piece.dx) + (piece.text.length * word.fsize * piece.scale) / 3));
+      const whole =
+        Math.hypot((word.x - old.x) * w, (word.y - old.y) * h) +
+        (Math.abs(word.rot - old.rot) * 2 * Math.PI + far('stretchx') + far('stretchy') + far('tracking') + Math.abs(word.fsize / old.fsize - 1)) * reach +
+        (far('camzoom') * w) / 2 +
+        Math.abs((word.marquee ?? 0) * (now.cycle - then.cycle)) * w;
+      list.forEach((piece, i) => {
+        const o = before[i];
+        if (!o || !piece.alpha) return;
+        const size = (piece.text.length * word.fsize) / 2;
+        const moved =
+          whole +
+          Math.hypot(piece.dx - o.dx, piece.dy - o.dy) +
+          (Math.abs(piece.scale - o.scale) + Math.abs(piece.rot - o.rot) * 2 * Math.PI) * size +
+          Math.abs((piece.sy ?? 1) - (o.sy ?? 1)) * word.fsize * piece.scale +
+          (Math.abs((piece.mask ?? 0) - (o.mask ?? 0)) * 1.3 + Math.abs((piece.reveal?.[0] ?? 0) - (o.reveal?.[0] ?? 0))) * word.fsize * piece.scale +
+          (Math.abs((piece.spacing ?? 0) - (o.spacing ?? 0)) * piece.text.length) / 2;
+        // a blurred piece hides wider gaps
+        most = Math.max(most, moved / Math.max(4, Math.min(piece.blur ?? 0, o.blur ?? 0) * 1.5));
+      });
+    });
+    return Math.ceil(most);
+  }
+
   /** Runs a layer on the word and its repetitions, at their places on a canvas of size w x h. */
   function paint(ctx: CanvasRenderingContext2D, word: Word, cycle: number, w: number, h: number, layer: Layer) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = cssFont(word, word.weight);
-    const spacing = (word.tracking ?? 0) * word.fsize;
-    ctx.letterSpacing = `${spacing}px`;
     ctx.fillStyle = '#fff'; // kept if the colour is not valid CSS
     ctx.fillStyle = word.color;
-    const list = layout(word, (text) => ctx.measureText(text).width, { w, h });
+    const spacing = (word.tracking ?? 0) * word.fsize;
+    const list = arrange(ctx, word, w, h);
 
     const lines = word.text.split('\n');
     const widest = word.block ? word.block * w : Math.max(...lines.map((line) => ctx.measureText(line).width));
@@ -226,6 +303,7 @@ export function createWordPainter(media: Media) {
   }
 
   return {
+    steps,
     /** Returns the name of a file the code asks for and is not loaded, or ''. */
     frame(ctx: CanvasRenderingContext2D, words: Word[], cycle: number, w: number, h: number, background: string) {
       used = new Set();
@@ -239,6 +317,14 @@ export function createWordPainter(media: Media) {
       const jolt = (seed: number) => ((Math.abs(Math.sin(Math.floor(cycle * 48) * seed) * 43758.5453) % 1) - 0.5) * shake;
       ctx.translate(w / 2 + jolt(12.9898), h / 2 + jolt(78.233));
       ctx.scale(zoom, zoom);
+      const drift = Math.max(0, ...words.map((word) => word.drift ?? 0));
+      if (drift) {
+        // slow waves that never line up, slightly closer so that a backdrop keeps covering the edges
+        const wave = (speed: number, phase: number) => Math.sin(cycle * speed + phase) + 0.5 * Math.sin(cycle * speed * 2.3 + phase * 2);
+        ctx.translate(wave(1.1, 0) * drift * 20, wave(1.4, 2) * drift * 14);
+        ctx.rotate(wave(0.8, 4) * drift * 0.009);
+        ctx.scale(1 + drift * 0.08, 1 + drift * 0.08);
+      }
       ctx.translate(-w / 2, -h / 2);
       const behind = words.find((word) => word.backdrop)?.backdrop;
       const scenery = behind ? picture(behind) : undefined;

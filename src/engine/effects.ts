@@ -14,6 +14,11 @@ export const NUMBERS = {
   extrude: [0, 0, 120], // depth in pixels
   tiltx: [0, -0.24, 0.24], // turns, in perspective
   tilty: [0, -0.24, 0.24],
+  overlap: [0, 0, 1], // share of the exit that plays over the next word
+  motionblur: [0, 0, 1], // shutter
+  glow: [0, 0, 1],
+  film: [0, 0, 1], // grain, vignette, colour fringes
+  drift: [0, 0, 1], // camera held by hand
 } as const;
 export type NumberEffect = keyof typeof NUMBERS;
 

@@ -27,12 +27,25 @@ $: text("<FOLLOW THE WHITE RABBIT>*4").font("anton").fsize(320)
     code: `setbpm(90)
 
 text(line).block(.85)
-  .split("words").enter("up").ease("bounce").anim(.25).stagger(.05)
+  .split("words").enter("rise").exit("rise").ease("expo").anim(.3).stagger(.04)
+  .motionblur(.6)
   .eachColor("white yellow")
 `,
     song: `don't fall / asleep
 the sunrise is / almost here
 stay with me`,
+  },
+  {
+    name: 'Opening titles',
+    code: `setbpm(80)
+
+$: text("<IN_A_WORLD OF_NOISE ONE_VOICE REMAINS>").font("bebas").fsize(230)
+  .split("letters").enter("<rise track slam blur>").exit("<rise track fade blur>")
+  .ease("expo").anim(.4).stagger(.02).overlap(1)
+  .tracking(.06).camzoom(saw.range(1, 1.07))
+  .motionblur(.7).glow(.5).film(.6).drift(.4)
+`,
+    song: '',
   },
   {
     name: 'Letter wave',
@@ -112,11 +125,14 @@ export const REFERENCE: Entry[] = [
   { name: 'y', group: 'Look', args: '0..1', info: 'Vertical position, 0.5 is the centre.', example: `text("a").y(.8)` },
   { name: 'rot', group: 'Look', args: 'turns', info: 'Rotation: 0.25 is 90° clockwise.', example: `text("a").rot(saw.slow(4))`, insert: '.rot(saw.slow(4))' },
 
-  { name: 'enter', group: 'Animation', args: '"fade" | "up" | "down" | "left" | "right" | "drop" | "zoom" | "spin" | "flip" | "blur" | "wipe" | "scramble"', info: 'How each piece arrives.', example: `text("a").enter("up")`, insert: '.enter("up")' },
-  { name: 'exit', group: 'Animation', args: '"fade" | "up" | "down" | "left" | "right" | "drop" | "zoom" | "spin" | "flip" | "blur" | "wipe" | "scramble"', info: 'How it leaves.', example: `text("a").exit("fade")`, insert: '.exit("fade")' },
-  { name: 'ease', group: 'Animation', args: '"out" | "linear" | "back" | "elastic" | "bounce"', info: 'Curve of entrance and exit.', example: `text("a").enter("up").ease("bounce")`, insert: '.ease("bounce")' },
+  { name: 'enter', group: 'Animation', args: '"fade" | "up" | "down" | "left" | "right" | "drop" | "zoom" | "spin" | "flip" | "blur" | "wipe" | "scramble" | "rise" | "track" | "slam"', info: 'How each piece arrives.', example: `text("a").enter("up")`, insert: '.enter("up")' },
+  { name: 'exit', group: 'Animation', args: '"fade" | "up" | "down" | "left" | "right" | "drop" | "zoom" | "spin" | "flip" | "blur" | "wipe" | "scramble" | "rise" | "track" | "slam"', info: 'How it leaves.', example: `text("a").exit("fade")`, insert: '.exit("fade")' },
+  { name: 'ease', group: 'Animation', args: '"out" | "expo" | "smooth" | "linear" | "back" | "elastic" | "bounce"', info: 'Curve of entrance and exit.', example: `text("a").enter("up").ease("bounce")`, insert: '.ease("bounce")' },
   { name: 'anim', group: 'Animation', args: 'cycles', info: 'Length of entrance and exit.', example: `text("a").enter("fade").anim(.25)`, insert: '.anim(.25)' },
   { name: 'stagger', group: 'Animation', args: 'cycles', info: 'Delay between one piece and the next.', example: `text('ab').split("letters").enter("up").stagger(.05)`, insert: '.stagger(.05)' },
+
+  { name: 'overlap', group: 'Animation', args: '0..1', info: 'How much of the exit plays over the next word: 1 is all of it.', example: `text("a b").enter("up").exit("up").overlap(1)`, insert: '.enter("rise").exit("rise").overlap(1)' },
+  { name: 'motionblur', group: 'Animation', args: '0..1', info: 'Blurs what moves, like a film camera. Heavier to draw.', example: `text("a b").enter("left").motionblur(.7)`, insert: '.motionblur(.7)' },
 
   { name: 'tracking', group: 'Look', args: "multiples of fsize", info: 'Space between letters.', example: "text(\"hello world\").tracking(saw.range(0, .5))", insert: ".tracking(saw.range(0, .5))" },
   { name: 'stretchx', group: 'Look', args: "0.1..8", info: 'Stretches the width.', example: "text(\"hello world\").stretchx(2)", insert: ".stretchx(2)" },
@@ -132,6 +148,7 @@ export const REFERENCE: Entry[] = [
   { name: 'circle', group: 'Composition', args: "radius in pixels", info: 'Letters on a circle. Turn it with .rot().', example: "text(\"hello world\").circle(380).rot(saw.slow(4))", insert: ".circle(380).rot(saw.slow(4))" },
   { name: 'shake', group: 'Camera', args: "0..1", info: 'Shakes the whole picture.', example: "text(\"hello world\").shake(\"0 0 0 .6\")", insert: ".shake(\"0 0 0 .6\")" },
   { name: 'camzoom', group: 'Camera', args: "0.1..6", info: 'Moves the whole picture closer or further.', example: "text(\"hello world\").camzoom(saw.range(1, 1.3))", insert: ".camzoom(saw.range(1, 1.3))" },
+  { name: 'drift', group: 'Camera', args: '0..1', info: 'The camera floats slowly, as if held by hand.', example: `text("hello world").drift(.5)`, insert: '.drift(.5)' },
   { name: 'tiltx', group: '3D and media', args: "turns, max .24", info: 'Tilts in perspective around the horizontal axis.', example: "text(\"hello world\").tiltx(.15)", insert: ".tiltx(.15)" },
   { name: 'tilty', group: '3D and media', args: "turns, max .24", info: 'Turns in perspective around the vertical axis.', example: "text(\"hello world\").tilty(sine.range(-.1, .1))", insert: ".tilty(sine.range(-.1, .1))" },
   { name: 'fill', group: '3D and media', args: "file name", info: 'Picture or video inside the letters. Load the file in Media.', example: "text(\"hello\").fill(\"photo\")" },
@@ -139,6 +156,8 @@ export const REFERENCE: Entry[] = [
   { name: 'backdrop', group: '3D and media', args: "file name", info: 'Picture or video behind the words. Load the file in Media.', example: "text(\"hello\").backdrop(\"photo\")" },
   { name: 'glitch', group: 'Effects', args: '0..1', info: 'Shifted bands and split colours, on the whole image.', example: `text("a").glitch("0 0 0 .8")`, insert: '.glitch("0 0 0 .8")' },
   { name: 'kaleid', group: 'Effects', args: '2..24', info: 'Kaleidoscope. Reflects what is off centre: move the text with .x().', example: `text("a").x(.68).kaleid(8)`, insert: '.x(.68).kaleid(8)' },
+  { name: 'glow', group: 'Effects', args: '0..1', info: 'Light spreads around bright shapes.', example: `text("a").color("orange").glow(.7)`, insert: '.glow(.7)' },
+  { name: 'film', group: 'Effects', args: '0..1', info: 'Grain, darker corners and colour fringes near the edges.', example: `text("a").film(.6)`, insert: '.film(.6)' },
   { name: 'trail', group: 'Effects', args: '0..0.98', info: 'Trail. Shows on a dark background.', example: `text("a").x(sine).trail(.9)`, insert: '.trail(.9)' },
 
   { name: 'eachColor', group: 'Per letter', args: 'colour pattern', info: 'Colours that run along the pieces.', example: `text('abc').split("letters").eachColor("red yellow cyan")`, insert: '.eachColor("red yellow cyan")' },

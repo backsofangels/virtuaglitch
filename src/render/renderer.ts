@@ -1,4 +1,5 @@
-import type { Word } from '../engine/scene';
+import type { Before } from '../engine/engine';
+import { between, type Word } from '../engine/scene';
 import type { Media } from './media';
 import { createWordPainter } from './words';
 import { FlashLimiter } from './flashLimiter';
@@ -41,6 +42,38 @@ void main() {
   color = vec4(max(now, texture(previous, uv).rgb * decay - 1.0 / 255.0), 1.0);
 }`;
 
+// Lens and film, on the finished picture: never fed back into the trail.
+const LOOK = `#version 300 es
+precision highp float;
+uniform sampler2D tex;
+uniform float glow, film, time, aspect;
+in vec2 uv;
+out vec4 color;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 soft(float level) {
+  // four taps around the point hide the squares of the small copies
+  vec2 d = 0.75 * exp2(level) / vec2(textureSize(tex, 0));
+  return 0.25 * (textureLod(tex, uv + d, level).rgb + textureLod(tex, uv - d, level).rgb
+    + textureLod(tex, uv + vec2(d.x, -d.y), level).rgb + textureLod(tex, uv + vec2(-d.x, d.y), level).rgb);
+}
+void main() {
+  vec2 centre = uv - 0.5;
+  vec2 fringe = centre * dot(centre, centre) * film * 0.012;
+  vec3 c = vec3(textureLod(tex, uv - fringe, 0.0).r, textureLod(tex, uv, 0.0).g, textureLod(tex, uv + fringe, 0.0).b);
+  if (glow > 0.0) {
+    vec3 halo = 0.2 * (soft(3.0) + soft(4.0) + soft(5.0) + soft(6.0) + soft(7.0));
+    // only around the shapes: added on top of them it would shift their colour
+    c += halo * glow * 2.2 * (1.0 - max(c.r, max(c.g, c.b)));
+  }
+  c *= 1.0 - film * 0.55 * smoothstep(0.35, 1.05, length(centre * vec2(aspect, 1.0)));
+  // the last term breaks the bands of 8 bit colour in soft gradients
+  float noise = hash(gl_FragCoord.xy + floor(time * 48.0) * vec2(17.0, 31.0)) - 0.5;
+  color = vec4(c + noise * (film * 0.11 + 1.0 / 255.0), 1.0);
+}`;
+
+const SHUTTER = 0.04; // seconds, at motionblur 1: a full frame of 24 per second film
+const SAMPLES = 16; // at most
+
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const LINEAR = Float32Array.from({ length: 256 }, (_, i) => linear(i / 255));
 
@@ -56,15 +89,28 @@ export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
   canvas.height = source.height = H;
   const ctx = source.getContext('2d')!;
 
-  const program = gl.createProgram()!;
-  for (const [type, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, code);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader)!);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
+  // motion blur: several instants averaged into one picture
+  const average = document.createElement('canvas');
+  average.width = W;
+  average.height = H;
+  const averageCtx = average.getContext('2d')!;
+
+  const compile = (fragment: string) => {
+    const program = gl.createProgram()!;
+    for (const [type, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader)!);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    return program;
+  };
+  const lookProgram = compile(LOOK);
+  const lookUniform = (name: string) => gl.getUniformLocation(lookProgram, name);
+  const look = { glow: lookUniform('glow'), film: lookUniform('film'), time: lookUniform('time'), aspect: lookUniform('aspect') };
+  const program = compile(FRAGMENT);
   gl.useProgram(program);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const uAmount = uniform('amount');
@@ -94,6 +140,10 @@ export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
   // the trail reads the last shown frame while writing the next one
   let shown = makeTarget(W, H);
   let next = makeTarget(W, H);
+  // the same frames after the look, when there is one
+  let finished = makeTarget(W, H);
+  let finishing = makeTarget(W, H);
+  let onScreen = shown.framebuffer;
   let shownAt = 0;
   // small copy of the output, measured before showing the frame
   const probe = makeTarget(PROBE_W, PROBE_H);
@@ -129,6 +179,9 @@ export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
   };
 
   let missing = '';
+  let trail = 0;
+  let glow = 0;
+  let film = 0;
   return {
     /** A file the last frame asked for and is not loaded, or ''. */
     missing: () => missing,
@@ -136,9 +189,9 @@ export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
     setOutput(width: number, height: number, color: string) {
       background = color;
       if (width === W && height === H) return;
-      W = canvas.width = source.width = width;
-      H = canvas.height = source.height = height;
-      for (const { texture } of [shown, next]) {
+      W = canvas.width = source.width = average.width = width;
+      H = canvas.height = source.height = average.height = height;
+      for (const { texture } of [shown, next, finished, finishing]) {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       }
@@ -147,7 +200,7 @@ export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
     png(done: (blob: Blob | null) => void) {
       // read from our own target: the browser empties the screen buffer once it is shown
       const data = new Uint8ClampedArray(W * H * 4);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, shown.framebuffer);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, onScreen);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer));
       const still = Object.assign(document.createElement('canvas'), { width: W, height: H });
       const ctx2 = still.getContext('2d')!;
@@ -159,16 +212,31 @@ export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
       still.toBlob(done, 'image/png');
     },
     /** Returns false when the flash limiter held the previous frame. */
-    draw(words: Word[], cycle: number, seconds: number, limitFlashes: boolean): boolean {
+    draw(words: Word[], cycle: number, seconds: number, limitFlashes: boolean, before?: Before): boolean {
+      const most = (key: 'motionblur' | 'glow' | 'film') => Math.max(0, ...words.map((w) => w[key] ?? 0));
+      const shutter = most('motionblur') * SHUTTER;
       missing = painter.frame(ctx, words, cycle, W, H, background);
+      const now = { cycle, words };
+      const then = shutter && before ? before(shutter) : now;
+      const samples = shutter && before ? Math.min(SAMPLES, painter.steps(now, between(now, then, 1), W, H)) : 1;
+      if (samples > 1)
+        for (let i = 0; i < samples; i++) {
+          if (i) {
+            const earlier = between(now, then, i / samples);
+            painter.frame(ctx, earlier.words, earlier.cycle, W, H, background);
+          }
+          averageCtx.globalAlpha = 1 / (i + 1);
+          averageCtx.drawImage(source, 0, 0);
+        }
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, shown.texture);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, textTexture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, samples > 1 ? average : source);
       // whole-image effects: the strongest value among the visible words wins
       const strongest = (key: 'glitch' | 'kaleid' | 'trail') => Math.max(0, ...words.map((w) => w[key]));
-      const trail = strongest('trail');
+      // in a rest the last look stays and the trail keeps fading; cycle 0 with no words is Stop, which clears at once
+      if (words.length || !cycle) [trail, glow, film] = [strongest('trail'), most('glow'), most('film')];
       gl.uniform1f(uAmount, strongest('glitch'));
       gl.uniform1f(uTime, cycle);
       gl.uniform1f(uAspect, W / H);
@@ -179,11 +247,31 @@ export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, next.framebuffer);
       gl.viewport(0, 0, W, H);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      copy(next.framebuffer, probe.framebuffer, PROBE_W, PROBE_H);
+      let result = next.framebuffer;
+      if (glow || film) {
+        gl.bindTexture(gl.TEXTURE_2D, next.texture);
+        // the glow reads the smaller and smaller copies made here
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        if (glow) gl.generateMipmap(gl.TEXTURE_2D);
+        else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.useProgram(lookProgram);
+        gl.uniform1f(look.glow, glow);
+        gl.uniform1f(look.film, film);
+        gl.uniform1f(look.time, cycle);
+        gl.uniform1f(look.aspect, W / H);
+        result = finishing.framebuffer;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, result);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.useProgram(program);
+      }
+      copy(result, probe.framebuffer, PROBE_W, PROBE_H);
       const allowed = !limitFlashes || limiter.allow(seconds, flashGrid());
       if (allowed) {
-        copy(next.framebuffer, null, W, H); // not copying leaves the previous frame on screen
+        copy(result, null, W, H); // not copying leaves the previous frame on screen
         [shown, next] = [next, shown];
+        if (result === finishing.framebuffer) [finished, finishing] = [finishing, finished];
+        onScreen = result;
         shownAt = seconds;
       }
       return allowed;

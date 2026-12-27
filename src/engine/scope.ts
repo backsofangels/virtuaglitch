@@ -2,7 +2,7 @@ import * as core from '@strudel/core';
 import * as mini from '@strudel/mini';
 import { NUMBERS, STRINGS } from './effects';
 import { FONTS } from './fonts';
-import { EASES, PRESETS, SPLITS } from './layout';
+import { EASES, LOOK_BACK, PRESETS, SPLITS } from './layout';
 
 const { Pattern, Hap, reify, registerControl, evalScope } = core;
 
@@ -49,12 +49,20 @@ function registerEach(name: string) {
 }
 
 /** The song typed beside the editor, and where we are in it. */
-export const song = { lines: [''], index: 0, since: 0 };
+export const song = {
+  lines: [''],
+  index: 0,
+  since: 0,
+  last: undefined as { line: string; since: number; until: number } | undefined, // the line before, while it leaves
+};
 
 // the current line of the song: one event per cycle, but `since` keeps the time of the last change
 export const line = new Pattern((state: any) =>
-  state.span.spanCycles.map(
-    (part: any) => new Hap(part.begin.wholeCycle(), part, { line: song.lines[song.index] ?? '', since: song.since }),
+  state.span.spanCycles.flatMap((part: any) =>
+    [
+      ...(song.last && Number(part.begin) < song.last.until + LOOK_BACK ? [song.last] : []),
+      { line: song.lines[song.index] ?? '', since: song.since },
+    ].map((value) => new Hap(part.begin.wholeCycle(), part, value)),
   ),
 );
 
@@ -62,7 +70,7 @@ export const text = (words: unknown) =>
   reify(words).withHap((hap: any) =>
     hap.withValue((value: any) => {
       // from `line`: " / " breaks the line, everything else is taken as typed
-      if (value?.line !== undefined) return { text: value.line.replaceAll(' / ', '\n'), since: value.since };
+      if (value?.line !== undefined) return { text: value.line.replaceAll(' / ', '\n'), since: value.since, until: value.until };
       // only mini-notation leaves carry a location: '...' literals keep their underscores
       const word = hap.context.locations?.length ? String(value).replaceAll('_', ' ') : String(value);
       return { text: word.replaceAll('ʼ', '’') };

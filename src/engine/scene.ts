@@ -1,6 +1,6 @@
 import { NUMBERS, STRINGS, type Effects, type NumberEffect } from './effects';
 import type { FontName } from './fonts';
-import type { Ease, Preset, SPLITS } from './layout';
+import { LOOK_BACK, type Ease, type Preset, type SPLITS } from './layout';
 import type { EACH_PROPS } from './scope';
 
 type EachProp = (typeof EACH_PROPS)[number];
@@ -44,11 +44,65 @@ function effects(value: any): Effects {
   return found;
 }
 
+export interface Moment {
+  cycle: number;
+  words: Word[];
+}
+
+/** The words of `now` as they were at `share` (0..1) of the way back to `then`, without asking the pattern again. */
+export function between(now: Moment, then: Moment, share: number): Moment {
+  const back = (now.cycle - then.cycle) * share;
+  const words = now.words.map((word) => {
+    const age = Math.max(0, word.age - back); // a word just born is not mixed with nothing: cuts stay sharp
+    const old = then.words.find((o) => o.text === word.text && Math.abs(now.cycle - word.age - (then.cycle - o.age)) < 1e-6);
+    const moved: any = { ...word, age };
+    if (old)
+      for (const [key, value] of Object.entries(word)) {
+        const from = (old as any)[key];
+        if (key === 'age' || key === 'duration' || typeof value !== 'number' || typeof from !== 'number') continue;
+        // a jump, such as a saw starting again, is not a movement
+        if ((key === 'x' || key === 'y' || key === 'rot') && Math.abs(value - from) > 0.25) continue;
+        moved[key] = value + (from - value) * share;
+      }
+    return moved as Word;
+  });
+  return { cycle: now.cycle - back, words };
+}
+
+const query = (pattern: any, from: number, to: number): any[] =>
+  pattern.queryArc(from, to, { propagateExceptions: true }).filter((hap: any) => typeof hap.value?.text === 'string');
+
+/** Words whose event is over and whose exit still plays, with the values of their last instant. */
+function leavingAt(pattern: any, cycle: number) {
+  const ends = query(pattern, Math.max(0, cycle - LOOK_BACK), cycle)
+    .filter(({ value, whole }) => value.exit && value.overlap && value.since === undefined && whole && Number(whole.end) <= cycle)
+    .map(({ whole }) => Number(whole.end));
+  return [...new Set(ends)].flatMap((end) =>
+    query(pattern, end - 1e-6, end).filter(({ value, whole }) => value.exit && value.overlap && whole && Number(whole.end) === end),
+  );
+}
+
 /** What to draw at the given cycle position. Throws if the pattern throws. */
 export function sceneAt(pattern: any, cycle: number): Word[] {
-  return pattern
-    .queryArc(cycle, cycle + 1e-6, { propagateExceptions: true })
-    .filter((hap: any) => typeof hap.value?.text === 'string')
+  const now = query(pattern, cycle, cycle + 1e-6);
+  const isLast = ({ value }: any) => value.until !== undefined;
+  const live = now.filter((hap) => !isLast(hap));
+  // an old line of the song is over too, but stays in the pattern
+  const lines = now.filter((hap) => isLast(hap) && hap.value.exit && cycle - hap.value.until < LOOK_BACK);
+  const words = toWords(live, cycle);
+  const leaving = toWords([...leavingAt(pattern, cycle), ...lines], cycle);
+  const sheet = words.find((word) => word.knockout)?.knockout;
+  // what changes the whole picture belongs to the new words, or it would cross the beat
+  if (words.length)
+    for (const word of leaving) {
+      Object.assign(word, { glitch: 0, kaleid: 0, shake: 0, camzoom: 1, backdrop: undefined });
+      if (word.knockout && sheet) word.knockout = sheet;
+    }
+  return [...leaving, ...words]; // the new words go on top
+}
+
+function toWords(haps: any[], cycle: number): Word[] {
+  return haps
     .map(({ value, whole }: any) => ({
       ...effects(value),
       text: value.text,
@@ -69,9 +123,10 @@ export function sceneAt(pattern: any, cycle: number): Word[] {
       block: num(value.block, 0, 0, 1),
       ease: value.ease,
       anim: value.anim === undefined ? undefined : num(value.anim, 0.125, 0.01, 4),
-      // a line of the song stays until the next one: it enters once and never exits by itself
+      ...(value.until !== undefined && { overlap: 1 }),
+      // a line of the song stays until the next one, and leaves over it
       age: value.since !== undefined ? cycle - value.since : whole ? cycle - Number(whole.begin) : 0,
-      duration: value.since !== undefined ? Infinity : whole ? Number(whole.end) - Number(whole.begin) : 1,
+      duration: value.until !== undefined ? value.until - value.since : value.since !== undefined ? Infinity : whole ? Number(whole.end) - Number(whole.begin) : 1,
       // later pieces look further ahead in time, so the values run along the text
       each: (name: EachProp, position: number) =>
         value[name]?.queryArc(cycle + position, cycle + position + 1e-6)[0]?.value,

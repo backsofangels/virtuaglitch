@@ -2,7 +2,7 @@ import { repl, evalScope, silence } from '@strudel/core';
 import { transpiler } from '@strudel/transpiler';
 import { fixApostrophes } from './preprocess';
 import { loadScope, song } from './scope';
-import { sceneAt, type Word } from './scene';
+import { sceneAt, type Moment, type Word } from './scene';
 
 // 1 cycle = 4 beats
 const cpsOf = (bpm: number) => bpm / 240;
@@ -11,9 +11,13 @@ const cpsOf = (bpm: number) => bpm / 240;
 // latency minus its 0.05 s tick. A test fails if an update changes it.
 export const SCHEDULE_LAG = 0.05;
 
+/** What was on screen that long ago, for motion blur. */
+export type Before = (seconds: number) => Moment;
+
 export interface Frame {
   cycle: number;
   words: Word[];
+  before?: Before; // absent when nothing plays
   error?: string;
 }
 
@@ -54,7 +58,7 @@ export function createEngine(
       await evalScope({ setbpm: (bpm: number) => ((pendingBpm = Number(bpm)), (globalThis as any).silence) });
       pendingBpm = undefined;
       error = undefined;
-      if (!strudel.scheduler.started) song.since = 0; // the clock restarts from zero
+      if (!strudel.scheduler.started) Object.assign(song, { since: 0, last: undefined }); // the clock restarts from zero
       const cps = strudel.scheduler.cps; // setcps/setcpm act at once: undo them on error
       await strudel.evaluate(fixApostrophes(code));
       if (error) strudel.scheduler.setCps(cps);
@@ -76,8 +80,10 @@ export function createEngine(
     step(delta: number) {
       const index = Math.min(song.lines.length - 1, Math.max(0, song.index + delta));
       if (index !== song.index) {
+        const now = strudel.scheduler.started ? position() : 0;
+        song.last = now ? { line: song.lines[song.index] ?? '', since: song.since, until: now } : undefined;
         song.index = index;
-        song.since = strudel.scheduler.started ? position() : 0;
+        song.since = now;
       }
       return { index, count: song.lines.length };
     },
@@ -86,7 +92,17 @@ export function createEngine(
       const cycle = position();
       if (cycle < 0) return { cycle, words: [] }; // clock latency: cycle 0 not reached yet
       try {
-        return { cycle, words: sceneAt(pattern, cycle) };
+        const words = sceneAt(pattern, cycle);
+        const { cps } = strudel.scheduler;
+        const before: Before = (seconds) => {
+          const then = Math.max(0, cycle - seconds * cps);
+          try {
+            return { cycle: then, words: sceneAt(pattern, then) };
+          } catch {
+            return { cycle, words };
+          }
+        };
+        return { cycle, words, before };
       } catch (e) {
         // failed later than the dry run reached: go back to the previous version
         [pattern, previous] = [previous, undefined];

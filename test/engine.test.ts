@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as core from '@strudel/core';
 import { transpiler } from '@strudel/transpiler';
 import { loadScope, OWN_NAMES, song } from '../src/engine/scope';
-import { sceneAt } from '../src/engine/scene';
+import { between, sceneAt } from '../src/engine/scene';
 import { layout } from '../src/engine/layout';
 import { fixApostrophes } from '../src/engine/preprocess';
 import { createEngine, SCHEDULE_LAG } from '../src/engine/engine';
@@ -141,4 +141,39 @@ it('hands each event to the output when the words reach that cycle', async () =>
   // default tempo: half a cycle per second
   for (const { begin, time } of due) expect(cycle + (time - SCHEDULE_LAG - now) * 0.5).toBeCloseTo(begin, 2);
   engine.stop();
+});
+
+it('overlap plays the exit over the next word, then lets it go', async () => {
+  const code = (more: string) => `text("a b").fsize(saw.range(100, 200)).exit("fade").anim(.2).glitch(.5)${more}`;
+  const at = async (more: string, cycle: number) => (await scene(code(more), cycle)).map((w) => [w.text, layout(w, (t) => t.length)[0].alpha > 0]);
+  expect(await at('', 0.6)).toEqual([['b', true]]);
+  expect(await at('.overlap(1)', 0.6)).toEqual([['a', true], ['b', true]]);
+  expect(await at('.overlap(1)', 0.49)).toEqual([['a', true]]);
+  expect(await at('.overlap(1)', 0.75)).toEqual([['a', false], ['b', true]]);
+  expect(await at('.overlap(1)', 0.01)).toEqual([['a', true]]); // nothing before the start
+  const [old, fresh] = await scene(code('.overlap(1)'), 0.6);
+  expect(old.fsize).toBeCloseTo(150, 1); // stays as it was at the end of its event
+  expect([old.glitch, fresh.glitch]).toEqual([0, 0.5]);
+});
+
+it('the old line of the song leaves only if it has an exit', async () => {
+  Object.assign(song, { lines: ['one', 'two'], index: 1, since: 5.2, last: { line: 'one', since: 3, until: 5.2 } });
+  const at = async (code: string, cycle: number) => (await scene(code, cycle)).map((w) => w.text);
+  expect(await at('text(line).exit("rise")', 5.25)).toEqual(['one', 'two']);
+  expect(await at('text(line)', 5.25)).toEqual(['two']);
+  expect(await at('text(line).exit("rise")', 6.3)).toEqual(['two']);
+  const [old] = await scene('text(line).exit("fade").anim(.2)', 5.3);
+  expect(layout(old, (t) => t.length)[0].alpha).toBeCloseTo(0.125);
+  song.last = undefined;
+});
+
+it('finds the instants between two frames without treating a jump as motion', async () => {
+  const at = async (cycle: number) => ({ cycle, words: await scene(`text("a").x(saw.fast(2)).fsize(saw.range(100, 200))`, cycle) });
+  const middle = between(await at(0.3), await at(0.2), 0.5);
+  expect(middle.cycle).toBeCloseTo(0.25);
+  expect(middle.words[0].x).toBeCloseTo(0.5);
+  expect(middle.words[0].fsize).toBeCloseTo(125);
+  expect(middle.words[0].age).toBeCloseTo(0.25);
+  expect(between(await at(0.52), await at(0.48), 0.5).words[0].x).toBeCloseTo(0.04);
+  expect(between(await at(1.01), await at(0.98), 1).words[0].age).toBe(0);
 });

@@ -195,10 +195,10 @@ await Promise.all(
 let lastRuntimeError: string | undefined;
 let heldAt = -Infinity;
 function loop(ms: number) {
-  const { words, cycle, error } = engine.frame();
+  const { words, cycle, before, error } = engine.frame();
   if (error && error !== lastRuntimeError) showError(error);
   lastRuntimeError = error;
-  if (!renderer.draw(words, cycle, ms / 1000, limit.checked)) heldAt = ms;
+  if (!renderer.draw(words, cycle, ms / 1000, limit.checked, before)) heldAt = ms;
 
   // kept for a second: a message that blinks every frame cannot be read
   const missing = renderer.missing();
