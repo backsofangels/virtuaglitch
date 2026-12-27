@@ -15,8 +15,8 @@ export const EXAMPLES: Saved[] = [
     name: 'Sound and words',
     code: `setbpm(120)
 
-$: s("bd ~ sd ~, hh*8").gain(.6)
-$: note("c2 c2 eb2 g1").s("sawtooth").lpf(700).gain(.7)
+$: s("bd ~ sd ~, hh*8").gain(.55)
+$: note("c2 c2 eb2 g1").s("sawtooth").lpf(700).gain(.6)
 $: text("<FOLLOW THE WHITE RABBIT>*4").font("anton").fsize(320)
   .glitch("0 0 0 .8")
 `,

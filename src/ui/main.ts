@@ -6,7 +6,7 @@ import { insertCall } from './insert';
 import { createPanel } from './panel';
 import { EXAMPLES } from './library';
 import { FORMATS } from './store';
-import { audioTime, missingSound, play, startAudio } from '../audio/audio';
+import { audioDelay, audioTime, missingSound, play, startAudio } from '../audio/audio';
 import { createEngine } from '../engine/engine';
 import { createMedia } from '../render/media';
 import { createRenderer } from '../render/renderer';
@@ -56,7 +56,7 @@ const editor = new EditorView({
   ],
   parent: $('editor'),
 });
-const engine = createEngine(audioTime, play);
+const engine = createEngine(audioTime, play, audioDelay);
 let mediaChanged = () => {};
 let mediaBroken = (_name: string) => {};
 const media = createMedia(

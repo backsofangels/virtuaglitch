@@ -6,6 +6,8 @@ const KIT = ['sd', 'hh', 'oh', 'cp', 'cb', 'ht', 'lt'];
 
 /** The clock of words and sounds alike: seconds of audio time. */
 export const audioTime = (): number => getAudioContext().currentTime;
+/** How long the sound card takes: the words wait this much. */
+export const audioDelay = (): number => getAudioContext().outputLatency || 0;
 
 let unknown: { name: string; at: number } | undefined;
 /** A sound the code asked for in the last two seconds and we do not have. */
@@ -22,8 +24,8 @@ export function startAudio(): Promise<void> {
     soundAlias('sbd', 'bd'); // the kick is synthesized
     const base = new URL('samples/', document.baseURI).href;
     await samples(Object.fromEntries(KIT.map((name) => [name, `${name}.wav`])), base);
-    // loaded now, or the first hits are dropped; a file that fails only silences its own sound
-    await Promise.allSettled(KIT.map((name) => loadBuffer(`${base}${name}.wav`, getAudioContext(), name)));
+    // fetched ahead but not waited for: a slow connection must not hold back the words
+    void Promise.allSettled(KIT.map((name) => loadBuffer(`${base}${name}.wav`, getAudioContext(), name)));
   })());
 }
 
@@ -36,9 +38,9 @@ export async function play(hap: any, time: number, cps: number): Promise<void> {
     unknown = { name, at: performance.now() };
     return;
   }
-  // heard when the word shows: undo the clock's lag and the sound card's delay, never into the past
-  const ac = getAudioContext();
-  const at = Math.max(time - SCHEDULE_LAG - (ac.outputLatency || 0), ac.currentTime + 0.005);
+  // undo the clock's lag, never into the past. The sound card's delay is left to the words (audioDelay):
+  // taking it off here would crowd the hits against the present on slow outputs.
+  const at = Math.max(time - SCHEDULE_LAG, getAudioContext().currentTime + 0.005);
   // superdough writes into the value it gets
   await superdough({ ...value }, at, hap.duration / cps, cps, hap.whole?.begin.valueOf());
 }

@@ -21,6 +21,7 @@ export interface Frame {
 export function createEngine(
   getTime = () => performance.now() / 1000,
   output: (hap: any, time: number, cps: number) => unknown = () => {},
+  delay: () => number = () => 0, // seconds the words wait, so that they show when the sound is heard
 ) {
   let error: string | undefined;
   let pattern: any;
@@ -42,6 +43,9 @@ export function createEngine(
       return next;
     },
   });
+
+  // where the words are: the clock, minus the delay
+  const position = () => strudel.scheduler.now() - delay() * strudel.scheduler.cps;
 
   return {
     async evaluate(code: string): Promise<string | undefined> {
@@ -73,13 +77,13 @@ export function createEngine(
       const index = Math.min(song.lines.length - 1, Math.max(0, song.index + delta));
       if (index !== song.index) {
         song.index = index;
-        song.since = strudel.scheduler.started ? strudel.scheduler.now() : 0;
+        song.since = strudel.scheduler.started ? position() : 0;
       }
       return { index, count: song.lines.length };
     },
     frame(): Frame {
       if (!strudel.scheduler.started || !pattern) return { cycle: 0, words: [] };
-      const cycle = strudel.scheduler.now();
+      const cycle = position();
       if (cycle < 0) return { cycle, words: [] }; // clock latency: cycle 0 not reached yet
       try {
         return { cycle, words: sceneAt(pattern, cycle) };

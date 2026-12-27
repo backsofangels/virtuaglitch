@@ -153,8 +153,8 @@ The audio is Strudel's own engine, on the same clock as the words. Lines with `s
 `text()` show.
 
 ```js
-$: s("bd ~ sd ~, hh*8").gain(.6)
-$: note("c2 c2 eb2 g1").s("sawtooth").lpf(700).gain(.7)
+$: s("bd ~ sd ~, hh*8").gain(.55)
+$: note("c2 c2 eb2 g1").s("sawtooth").lpf(700).gain(.6)
 $: text("<FOLLOW THE WHITE RABBIT>*4")
 ```
 
