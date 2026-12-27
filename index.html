@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>visuaglitch</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main>
+      <section id="desk" aria-label="Comandi e codice">
+        <header class="transport">
+          <h1>visuaglitch</h1>
+          <button id="run" class="primary" title="Applica il codice (Ctrl+Invio)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5 12 8l-7 4.5z" fill="currentColor" /></svg>
+            Applica
+          </button>
+          <button id="stop" title="Ferma tutto (Ctrl+.)" disabled>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" /></svg>
+            Stop
+          </button>
+          <div id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <label class="bpm">BPM <input id="bpm" type="number" min="20" max="400" value="120" /></label>
+        </header>
+
+        <div id="editor"></div>
+        <output id="error" role="alert"></output>
+
+        <div id="panel">
+          <div class="tabs" role="tablist" aria-label="Pannello">
+            <button role="tab" id="tab-song" aria-controls="song" aria-selected="true">Brano</button>
+            <button role="tab" id="tab-patterns" aria-controls="patterns" aria-selected="false" tabindex="-1">Pattern</button>
+            <button role="tab" id="tab-effects" aria-controls="effects" aria-selected="false" tabindex="-1">Effetti</button>
+            <button role="tab" id="tab-media" aria-controls="media" aria-selected="false" tabindex="-1">Media</button>
+            <button role="tab" id="tab-reference" aria-controls="reference" aria-selected="false" tabindex="-1">Reference</button>
+            <button role="tab" id="tab-export" aria-controls="export" aria-selected="false" tabindex="-1">Export</button>
+            <button role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" tabindex="-1">Impostazioni</button>
+          </div>
+          <p id="notice" role="status"><span></span><button id="undo" hidden>Ripristina il lavoro precedente</button></p>
+
+          <section id="song" role="tabpanel" aria-labelledby="tab-song">
+            <header>
+              <label for="lyrics">Testo del brano</label>
+              <span id="where" role="status"></span>
+            <button id="prev" class="icon" title="Riga precedente (PagSu)" aria-label="Riga precedente">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+            </button>
+            <button id="next" class="icon" title="Riga successiva (PagGiù)" aria-label="Riga successiva">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+            </button>
+            </header>
+            <textarea id="lyrics" rows="5" spellcheck="false" placeholder="Incolla qui il testo, una riga per volta. / va a capo. Nel codice: text(line)"></textarea>
+          </section>
+
+          <section id="patterns" role="tabpanel" aria-labelledby="tab-patterns" hidden>
+            <form id="save" class="row">
+              <input id="save-name" type="text" placeholder="Nome del pattern" aria-label="Nome del pattern" maxlength="60" required />
+              <button>Salva</button>
+            </form>
+            <div class="row"><button id="new">Nuovo pattern</button></div>
+            <h2>I tuoi</h2>
+            <ul id="saved"></ul>
+            <h2>Esempi</h2>
+            <ul id="examples"></ul>
+          </section>
+
+          <section id="effects" role="tabpanel" aria-labelledby="tab-effects" hidden>
+            <p class="hint">Un clic aggiunge il codice dove si trova il cursore. Poi Applica.</p>
+            <ul id="effect-list"></ul>
+          </section>
+
+          <section id="media" role="tabpanel" aria-labelledby="tab-media" hidden>
+            <div class="row"><button id="add-media">Aggiungi immagine o video</button><input id="media-file" type="file" accept="image/*,video/*" multiple hidden /></div>
+            <p class="hint">Restano in questo browser: non vanno nei link né nel file progetto.</p>
+            <ul id="media-list"></ul>
+          </section>
+
+          <section id="reference" role="tabpanel" aria-labelledby="tab-reference" hidden>
+            <div class="row"><input id="search" type="search" placeholder="Cerca una funzione" aria-label="Cerca una funzione" /></div>
+            <dl id="functions"></dl>
+          </section>
+
+          <section id="export" role="tabpanel" aria-labelledby="tab-export" hidden>
+            <dl class="actions">
+              <dt><button id="save-file">Scarica progetto</button></dt>
+              <dd>Codice e testo del brano in un file .json.</dd>
+              <dt><button id="open-file">Apri progetto</button><input id="file" type="file" accept=".json,application/json" hidden /></dt>
+              <dd>Sostituisce codice e testo. Puoi ripristinare.</dd>
+              <dt><button id="share">Copia link</button></dt>
+              <dd>Il progetto è dentro il link: chi lo apre lo vede, non parte da solo.</dd>
+              <dt><button id="png">Salva immagine</button></dt>
+              <dd>Il fotogramma sullo schermo, in PNG.</dd>
+            </dl>
+          </section>
+
+          <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+            <h2>Editor</h2>
+            <label class="field">Grandezza del carattere <input id="fontSize" type="number" min="11" max="24" /></label>
+            <label class="field">Numeri di riga <input id="lineNumbers" type="checkbox" /></label>
+            <label class="field">A capo automatico <input id="wrap" type="checkbox" /></label>
+            <h2>Uscita</h2>
+            <label class="field">Formato
+              <select id="format"><option>16:9</option><option>9:16</option><option>1:1</option></select>
+            </label>
+            <label class="field">Colore di sfondo <input id="background" type="color" /></label>
+            <h2>Esibizione</h2>
+            <div class="field">Lascia solo l'uscita (Ctrl+Maiusc+H) <button id="hide">Nascondi il codice</button></div>
+          </section>
+        </div>
+
+        <footer>
+          <label class="switch"><input id="limit" type="checkbox" role="switch" checked /> Limite lampeggi</label>
+          <span id="held" role="status"></span>
+          <a href="https://github.com/backsofangels/virtuaglitch">Sorgenti</a> <a href="./LICENSE.txt">AGPL-3.0-or-later</a> <a href="./fonts-OFL.txt">Font: OFL</a>
+        </footer>
+      </section>
+
+      <section id="stage" aria-label="Uscita video">
+        <canvas id="canvas" aria-label="Testo animato"></canvas>
+        <div id="guide">
+          <p class="lead">Scrivi il codice, poi premi <kbd>Ctrl</kbd> <kbd>Invio</kbd></p>
+          <p>L'esempio è già pronto.</p>
+          <dl>
+            <dt><kbd>Ctrl</kbd> <kbd>Invio</kbd></dt>
+            <dd>applica senza fermare il tempo</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>.</kbd></dt>
+            <dd>ferma tutto</dd>
+            <dt><kbd>PagGiù</kbd> <kbd>PagSu</kbd></dt>
+            <dd>cambia riga del brano</dd>
+          </dl>
+        </div>
+        <button id="show" hidden>Mostra il codice</button>
+        <button id="full" class="icon" title="Schermo intero" aria-label="Schermo intero">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" /></svg>
+        </button>
+      </section>
+    </main>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

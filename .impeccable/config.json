@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-27T15:17:08.988Z",
+        "reason": "user confirmed: approved plan naming Inter variable (OFL) as the canvas font for animated text"
+      }
+    ]
+  }
+}

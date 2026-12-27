@@ -1,0 +1,36 @@
+{
+  "name": "visuaglitch",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "dependencies": {
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@codemirror/view": "^6.44.5",
+    "@fontsource-variable/caveat": "^6.0.1",
+    "@fontsource-variable/oswald": "^6.0.1",
+    "@fontsource-variable/playfair-display": "^6.0.1",
+    "@fontsource/anton": "^6.0.1",
+    "@fontsource/bebas-neue": "^6.0.0",
+    "@fontsource/rubik-glitch": "^6.0.0",
+    "@fontsource/space-mono": "^6.0.1",
+    "@strudel/core": "^1.3.0",
+    "@strudel/mini": "^1.3.0",
+    "@strudel/transpiler": "^1.3.0",
+    "codemirror": "^6.0.2"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "private": "true"
+}
