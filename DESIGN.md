@@ -1,6 +1,6 @@
 ---
 name: virtuaglitch
-description: Strumento da palco per tipografia cinetica dal vivo
+description: Stage tool for live kinetic typography
 colors:
   stage: "#000000"
   desk: "oklch(0.17 0.008 260)"
@@ -49,44 +49,44 @@ components:
 
 ## Overview
 
-Banco di comando a sinistra, palco a destra. Il palco è nero puro; il banco è grafite fredda, piatta.
-I token vivono in `src/ui/style.css` (`:root`).
+Control desk on the left, stage on the right. The stage is pure black; the desk is cold graphite, flat.
+Tokens live in `src/ui/style.css` (`:root`).
 
 ## Colors
 
-`signal` (ambra) indica solo azione primaria, battito, selezione, focus e protezione attiva.
-`fault` indica solo errore o protezione spenta. Tutto il resto è neutro. I colori del testo animato
-li decide il codice, non l'interfaccia.
+`signal` (amber) marks only the primary action, beat, selection, focus and active protection.
+`fault` marks only an error or protection off. Everything else is neutral. The colours of the animated text
+are decided by the code, not by the interface.
 
 ## Typography
 
-Una famiglia, Inter variabile, la stessa del palco. Monospazio solo per codice ed errori.
-Numeri tabellari per BPM e contatore di riga.
+One family, Inter variable, the same as the stage. Monospace only for code and errors.
+Tabular figures for BPM and line counter.
 
 ## Layout
 
-Due colonne (banco minimo 464px). Il banco è diviso da linee di 1px: trasporto, editor, errore,
-schede, stato. Sotto 800px il palco va in alto e il banco sotto; il nome e l'elenco dei tasti spariscono.
-Con puntatore touch i controlli sono alti 44px.
+Two columns (desk at least 464px). The desk is split by 1px lines: transport, editor, error, tabs, status.
+Below 800px the stage goes on top and the desk below; the name and the key list disappear.
+With a touch pointer the controls are 44px high.
 
 ## Elevation & Depth
 
-Nessuna ombra. La profondità è data da tre toni: `desk`, `well`, `raised`.
+No shadows. Depth comes from three tones: `desk`, `well`, `raised`.
 
 ## Shapes
 
-Raggio 6px per i controlli, 4px per i tasti (`kbd`). Icone SVG 16px, tratto 1.5.
+6px radius for controls, 4px for keys (`kbd`). SVG icons 16px, 1.5 stroke.
 
 ## Components
 
-- **Pulsante primario:** uno solo, Applica. Un punto scuro indica codice non ancora applicato.
-- **Battito:** quattro segmenti, uno per battito del ciclo; spenti a clock fermo.
-- **Errore:** sotto l'editor, dice che resta in onda la versione precedente.
-- **Schede:** la parte bassa del banco (Brano, Pattern, Effetti, Media, Reference, Export, Impostazioni), così il codice resta in vista. Testo piatto, la scelta è ambra; un clic sulla scheda aperta la richiude. Elenchi a righe piene, senza card. I messaggi compaiono sotto le schede, mai sul palco.
-- **Guida:** sul palco solo prima del primo avvio; mai a schermo intero né dopo lo Stop.
+- **Primary button:** only one, Apply. A dark dot means code not yet applied.
+- **Beat:** four segments, one per beat of the cycle; off when the clock is stopped.
+- **Error:** under the editor, says that the previous version stays on air.
+- **Tabs:** the lower part of the desk (Song, Patterns, Effects, Media, Reference, Export, Settings), so the code stays in view. Flat text, the selected one is amber; clicking the open tab folds it. Full-width lists, no cards. Messages appear under the tabs, never on stage.
+- **Guide:** on stage only before the first run; never in full screen nor after Stop.
 
 ## Do's and Don'ts
 
-- Non mettere testo dell'interfaccia sul palco durante l'esibizione.
-- Non usare `signal` come decorazione.
-- Animare solo cambi di stato, 150ms.
+- Do not put interface text on the stage during a performance.
+- Do not use `signal` as decoration.
+- Animate only state changes, 150ms.

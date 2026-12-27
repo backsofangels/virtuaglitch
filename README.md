@@ -10,7 +10,7 @@
 [Strudel](https://strudel.cc): for lyric videos, stage visuals, glitches and kaleidoscopes. Change the code, press
 Ctrl+Enter, and time keeps running.
 
-Nothing to install, no account: it is a static site. The interface is currently in Italian.
+Nothing to install, no account: it is a static site.
 
 ## Getting started
 
@@ -55,7 +55,7 @@ The full list, with an example for each function, is in the **Reference** tab of
 ### Letters, words, lines
 
 ```js
-text('NON DORMIRE\nANCORA')   // \n breaks the line (only inside '...')
+text('FOLLOW THE\nWHITE RABBIT')   // \n breaks the line (only inside '...')
   .split("letters")           // letters, words, lines
   .enter("up")                // fade, up, down, left, right, drop, zoom, spin, flip, blur, wipe, scramble
   .exit("spin")
@@ -69,7 +69,7 @@ letter has time to appear.
 ### A different value for each letter
 
 ```js
-text('SVEGLIA').split("letters")
+text('WAKE UP').split("letters")
   .eachColor("red yellow cyan")          // colour
   .eachWeight(sine.range(100, 900))      // weight
   .eachRot(sine.range(-.05, .05))        // turns, added to .rot()
@@ -89,7 +89,7 @@ text("a b c").font("<anton playfair caveat>")   // inter, anton, bebas, oswald, 
 ### Shape, composition, camera, 3D
 
 ```js
-text("CIAO")
+text("HELLO")
   .tracking(.3)              // letter spacing, in multiples of fsize
   .stretchx(.8).stretchy(2)  // stretched
   .skew(.05)                 // slanted, in turns
@@ -97,10 +97,10 @@ text("CIAO")
   .box("red")                // highlight behind (.underline("orange"))
   .ghost(4)                  // echo (.extrude(30): depth)
 
-text("SUONA").wall(5).marquee(.2)        // repeated rows that scroll
-text('GIRA CON ME · ').circle(400).rot(saw.slow(4))
-text("ORA").tiltx(.15).tilty(sine.range(-.1, .1))          // perspective, up to .24 turns
-text("BUM").shake("0 0 0 .6").camzoom(saw.range(1, 1.3))   // moves the whole picture
+text("LOUD").wall(5).marquee(.2)        // repeated rows that scroll
+text('SPIN WITH ME · ').circle(400).rot(saw.slow(4))
+text("NOW").tiltx(.15).tilty(sine.range(-.1, .1))          // perspective, up to .24 turns
+text("BOOM").shake("0 0 0 .6").camzoom(saw.range(1, 1.3))   // moves the whole picture
 ```
 
 ### Colour, rotation, kaleidoscope, trail
@@ -122,10 +122,10 @@ using the highest value among the visible words.
 Load them in the **Media** tab; each one gets a name taken from its file.
 
 ```js
-text("CITTA").font("anton").fsize(500).fill("skyline")   // inside the letters
-text("ORA").backdrop("skyline")                          // behind, dimmed
-text("VUOTO").fsize(600).knockout("white")               // negative space: full screen, letters cut out
-text("VUOTO").knockout("skyline").backdrop("sea")        // the backdrop shows through the holes
+text("CITY").font("anton").fsize(500).fill("skyline")   // inside the letters
+text("NOW").backdrop("skyline")                          // behind, dimmed
+text("VOID").fsize(600).knockout("white")               // negative space: full screen, letters cut out
+text("VOID").knockout("skyline").backdrop("sea")        // the backdrop shows through the holes
 ```
 
 Videos play muted and looped. The files stay in that browser only: they do **not** travel with links or project
@@ -133,7 +133,7 @@ files. If a file is missing the words are drawn normally and its name is shown b
 
 ### Song lyrics
 
-Write the lyrics in the **Brano** (song) tab, one line at a time; ` / ` breaks a line in two.
+Write the lyrics in the **Song** tab, one line at a time; ` / ` breaks a line in two.
 In the code, `line` is the current line: the entrance restarts on every change, the exit does not apply.
 
 ```js
@@ -150,10 +150,10 @@ With `.block()` the width decides the size; lines that do not fit in height get 
 
 | You write | Result |
 |---|---|
-| `"NON DORMIRE"` | mini-notation: two events |
-| `"NON_DORMIRE"` | one event, `_` becomes a space |
-| `'Non dormire, mai!'` | literal text, one event |
-| `cat('uno!', 'due?')` | one phrase per cycle |
+| `"WHITE RABBIT"` | mini-notation: two events |
+| `"WHITE_RABBIT"` | one event, `_` becomes a space |
+| `'Wake up, Neo!'` | literal text, one event |
+| `cat('one!', 'two?')` | one phrase per cycle |
 
 Accents and apostrophes work inside `"..."`. Inside `'...'` use `’` or `\'`.
 Inside `"..."` punctuation has its Strudel meaning (`!` repeats, `?` drops at random, `,` stacks,
@@ -169,13 +169,13 @@ is the reverb.
 
 | Tab | What it does |
 |---|---|
-| Brano | song lyrics and current line |
-| Pattern | ready-made examples and your saved ones (new, duplicate, delete); "Lavoro precedente" brings back the last work replaced by loading something, only one |
-| Effetti | one click adds the effect to the code |
+| Song | song lyrics and current line |
+| Patterns | ready-made examples and your saved ones (new, duplicate, delete); "Previous work" brings back the last work replaced by loading something, only one |
+| Effects | one click adds the effect to the code |
 | Media | pictures and videos to use inside the letters, around them or behind |
 | Reference | every added function, with search |
 | Export | project as a `.json` file, shareable link, PNG of the frame |
-| Impostazioni | font size, line numbers, wrap; 16:9, 9:16 or 1:1 output and background; hide the code |
+| Settings | font size, line numbers, wrap; 16:9, 9:16 or 1:1 output and background; hide the code |
 
 Clicking the open tab folds it and gives the editor more room.
 
@@ -183,7 +183,7 @@ Code, lyrics, patterns and settings stay in the browser: that is not a backup, d
 
 > [!CAUTION]
 > The code is JavaScript and runs in the page. **Read a link or a file you got from someone else before pressing
-> Applica.** A link contains the whole project, lyrics included.
+> Apply.** A link contains the whole project, lyrics included.
 
 ## Flash limiter
 

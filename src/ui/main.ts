@@ -67,7 +67,7 @@ const renderer = createRenderer($<HTMLCanvasElement>('canvas'), media);
 const lyrics = $<HTMLTextAreaElement>('lyrics');
 let songWaiting = false;
 const showLine = ({ index, count }: { index: number; count: number }) =>
-  ($('where').textContent = `riga ${index + 1} di ${count}`);
+  ($('where').textContent = `line ${index + 1} of ${count}`);
 lyrics.oninput = () => {
   songWaiting = false;
   showLine(engine.setSong(lyrics.value));
@@ -82,7 +82,7 @@ const panel = createPanel({
   write({ code, song }) {
     editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: code } });
     lyrics.value = song;
-    // on air, nothing changes until Applica: the new song waits like the new code
+    // on air, nothing changes until Apply: the new song waits like the new code
     songWaiting = engine.running();
     if (!songWaiting) showLine(engine.setSong(song));
   },
@@ -108,7 +108,7 @@ const panel = createPanel({
   media,
 });
 mediaChanged = panel.listMedia;
-mediaBroken = (name) => panel.notice(`"${name}" non si apre: formato non supportato dal browser.`);
+mediaBroken = (name) => panel.notice(`"${name}" cannot be opened: the browser does not support this format.`);
 panel.start();
 media.restore();
 
@@ -129,7 +129,7 @@ for (const type of ['pointermove', 'pointerdown'] as const)
   });
 
 const showError = (message = '') =>
-  ($('error').textContent = message && engine.running() ? `${message}\nResta in onda la versione precedente.` : message);
+  ($('error').textContent = message && engine.running() ? `${message}\nThe previous version stays on air.` : message);
 
 async function run() {
   const error = await engine.evaluate(editor.state.doc.toString());
@@ -186,7 +186,7 @@ function loop(ms: number) {
 
   // kept for a second: a message that blinks every frame cannot be read
   const missing = renderer.missing();
-  const held = missing ? `manca il file "${missing}" (scheda Media)` : !limit.checked ? 'protezione spenta' : ms - heldAt < 1000 ? 'lampeggi trattenuti' : '';
+  const held = missing ? `missing file "${missing}" (Media tab)` : !limit.checked ? 'protection off' : ms - heldAt < 1000 ? 'flashes held back' : '';
   if ($('held').textContent !== held) $('held').textContent = held;
 
   const running = engine.running();

@@ -16,7 +16,7 @@ export const OWN_NAMES = ['text', ...VISUAL_PROPS.filter((p) => p !== 'x' && p !
 const CHOICES: Record<string, readonly string[]> = { split: SPLITS, enter: PRESETS, exit: PRESETS, ease: Object.keys(EASES), font: Object.keys(FONTS) };
 const check = (name: string, value: unknown) => {
   if (CHOICES[name] && !CHOICES[name].includes(value as string))
-    throw new Error(`${name}: "${value}" non esiste, usa ${CHOICES[name].join(', ')}`);
+    throw new Error(`${name}: "${value}" does not exist, use ${CHOICES[name].join(', ')}`);
   return value;
 };
 

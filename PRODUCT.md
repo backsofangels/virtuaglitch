@@ -6,30 +6,29 @@ product
 
 ## Users
 
-Chi fa già live coding con Strudel; creativi e designer vengono dopo. Si usa dal vivo, spesso al buio,
-con l'uscita a schermo intero o su un proiettore.
+People who already live code with Strudel; creatives and designers come later. Used live, often in the dark,
+with the output full screen or on a projector.
 
 ## Product Purpose
 
-Scrivere codice in stile Strudel e vedere parole animate, modificabili mentre il tempo scorre:
-lyric video, glitch, caleidoscopi.
+Write Strudel-style code and see animated words, editable while time runs: lyric videos, glitches, kaleidoscopes.
 
 ## Brand Personality
 
-Strumento da palco: scuro, sobrio, immediato. L'interfaccia sparisce, risalta l'output.
+Stage tool: dark, sober, immediate. The interface disappears, the output stands out.
 
 ## Anti-references
 
-Dashboard a schede, decorazioni "glitch" sull'interfaccia, testo dell'interfaccia sull'uscita durante l'esibizione.
+Card dashboards, "glitch" decorations on the interface, interface text on the output during a performance.
 
 ## Design Principles
 
-1. L'uscita video è la protagonista; il resto è servizio.
-2. Ogni comando usato dal vivo ha un tasto.
-3. Lo stato si vede senza leggere: tempo, modifiche non applicate, errore, protezione.
-4. Un errore non interrompe mai ciò che è in onda.
+1. The video output is the protagonist; everything else is service.
+2. Every command used live has a key.
+3. State is visible without reading: tempo, unapplied changes, error, protection.
+4. An error never interrupts what is on air.
 
 ## Accessibility & Inclusion
 
-Limite lampeggi attivo di default, con stato sempre visibile. Contrasto WCAG AA, focus visibile,
-controlli da 44px su schermi touch. Interfaccia in italiano.
+Flash limiter on by default, with its state always visible. WCAG AA contrast, visible focus,
+44px controls on touch screens. Interface in English.

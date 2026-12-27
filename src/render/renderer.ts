@@ -47,7 +47,7 @@ const LINEAR = Float32Array.from({ length: 256 }, (_, i) => linear(i / 255));
 export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
   const painter = createWordPainter(media);
   const gl = canvas.getContext('webgl2', { antialias: false }) /* blit needs a single-sample canvas */;
-  if (!gl) throw new Error('WebGL2 non disponibile in questo browser');
+  if (!gl) throw new Error('WebGL2 is not available in this browser');
   let W = 1920;
   let H = 1080;
   let background = '#000000';

@@ -46,7 +46,7 @@ export function createPanel(desk: Desk) {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
     } catch {
-      notice('Il browser non permette di salvare: scarica il progetto da Export.');
+      notice('The browser does not allow saving: download the project from Export.');
     }
   }
   let timer: number | undefined;
@@ -68,7 +68,7 @@ export function createPanel(desk: Desk) {
     persist();
     listSaved();
   }
-  $('undo').onclick = () => state.previous && load(state.previous, 'Lavoro precedente ripristinato.');
+  $('undo').onclick = () => state.previous && load(state.previous, 'Previous work restored.');
 
   // tabs: click or arrows; clicking the open one folds the panel to give the editor room
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
@@ -97,14 +97,14 @@ export function createPanel(desk: Desk) {
 
   // patterns
   const patternRow = (pattern: Saved, remove?: () => void, duplicate?: () => void) => {
-    const open = h('button', { className: 'item', onclick: () => load(pattern, `Caricato "${pattern.name}".`) }, pattern.name);
+    const open = h('button', { className: 'item', onclick: () => load(pattern, `Loaded "${pattern.name}".`) }, pattern.name);
     const row = h('li', {}, open);
     if (remove) {
       // two clicks: the first only asks
-      const del = h('button', { className: 'quiet' }, 'Elimina');
-      del.onclick = () => (del.textContent === 'Conferma' ? remove() : (del.textContent = 'Conferma'));
-      del.onblur = () => (del.textContent = 'Elimina');
-      if (duplicate) row.append(h('button', { className: 'quiet', onclick: duplicate }, 'Duplica'));
+      const del = h('button', { className: 'quiet' }, 'Delete');
+      del.onclick = () => (del.textContent === 'Confirm' ? remove() : (del.textContent = 'Confirm'));
+      del.onblur = () => (del.textContent = 'Delete');
+      if (duplicate) row.append(h('button', { className: 'quiet', onclick: duplicate }, 'Duplicate'));
       row.append(del);
     }
     return row;
@@ -122,15 +122,15 @@ export function createPanel(desk: Desk) {
           changedList();
         },
         () => {
-          let name = `${pattern.name} copia`;
-          for (let n = 2; state.saved.some((p) => p.name === name); n++) name = `${pattern.name} copia ${n}`;
+          let name = `${pattern.name} copy`;
+          for (let n = 2; state.saved.some((p) => p.name === name); n++) name = `${pattern.name} copy ${n}`;
           state.saved.splice(i + 1, 0, { ...pattern, name });
           changedList();
         },
       ),
     );
-    if (!rows.length) rows.push(h('li', { className: 'hint' }, 'Ancora nessuno: dai un nome e salva.'));
-    if (state.previous) rows.push(patternRow({ name: 'Lavoro precedente', ...state.previous }));
+    if (!rows.length) rows.push(h('li', { className: 'hint' }, 'None yet: give it a name and save.'));
+    if (state.previous) rows.push(patternRow({ name: 'Previous work', ...state.previous }));
     $('saved').replaceChildren(...rows);
   }
   $('save').onsubmit = (event) => {
@@ -142,10 +142,10 @@ export function createPanel(desk: Desk) {
     if (at < 0) state.saved.push(pattern);
     else state.saved[at] = pattern;
     listSaved();
-    notice(at < 0 ? `Salvato "${name}".` : `Aggiornato "${name}".`);
+    notice(at < 0 ? `Saved "${name}".` : `Updated "${name}".`);
     persist();
   };
-  $('new').onclick = () => load({ code: 'text("ciao")\n', song: '' }, 'Nuovo pattern.');
+  $('new').onclick = () => load({ code: 'text("hello")\n', song: '' }, 'New pattern.');
   $('examples').replaceChildren(...EXAMPLES.map((pattern) => patternRow(pattern)));
   listSaved();
 
@@ -174,7 +174,7 @@ export function createPanel(desk: Desk) {
         h('dt', {}, h('b', {}, entry.name), ` ${entry.args}`),
         h('dd', {}, entry.info, h('code', {}, entry.example)),
       ]),
-      ...(found.length ? [] : [h('p', { className: 'hint' }, 'Nessuna funzione con questo nome.')]),
+      ...(found.length ? [] : [h('p', { className: 'hint' }, 'No function with this name.')]),
     );
   }
   $<HTMLInputElement>('search').oninput = (event) => listReference((event.target as HTMLInputElement).value);
@@ -190,16 +190,16 @@ export function createPanel(desk: Desk) {
     if (!chosen) return;
     const project = chosen.size < 1_000_000 ? parseProject(await chosen.text()) : undefined;
     file.value = '';
-    if (project) load(project, `Aperto ${chosen.name}. Leggi il codice prima di applicarlo.`);
-    else notice(`${chosen.name} non è un progetto virtuaglitch.`);
+    if (project) load(project, `Opened ${chosen.name}. Read the code before applying it.`);
+    else notice(`${chosen.name} is not a virtuaglitch project.`);
   };
   $('share').onclick = async () => {
     const url = location.href.split('#')[0] + toHash(desk.read());
     try {
       await navigator.clipboard.writeText(url);
-      notice('Link copiato.');
+      notice('Link copied.');
     } catch {
-      prompt('Copia il link', url);
+      prompt('Copy the link', url);
     }
   };
   $('png').onclick = () => desk.png((blob) => blob && download('virtuaglitch.png', blob));
@@ -211,20 +211,20 @@ export function createPanel(desk: Desk) {
         'li',
         {},
         h('span', { className: 'name' }, name),
-        h('button', { className: 'quiet', onclick: () => desk.insert(`.fill("${name}")`) }, 'Nelle lettere'),
-        h('button', { className: 'quiet', onclick: () => desk.insert(`.backdrop("${name}")`) }, 'Sfondo'),
-        h('button', { className: 'quiet', onclick: () => desk.insert(`.knockout("${name}")`) }, 'Negativo'),
-        h('button', { className: 'quiet', onclick: () => desk.media.remove(name) }, 'Elimina'),
+        h('button', { className: 'quiet', onclick: () => desk.insert(`.fill("${name}")`) }, 'In letters'),
+        h('button', { className: 'quiet', onclick: () => desk.insert(`.backdrop("${name}")`) }, 'Backdrop'),
+        h('button', { className: 'quiet', onclick: () => desk.insert(`.knockout("${name}")`) }, 'Knockout'),
+        h('button', { className: 'quiet', onclick: () => desk.media.remove(name) }, 'Delete'),
       ),
     );
-    $('media-list').replaceChildren(...(rows.length ? rows : [h('li', { className: 'hint' }, 'Nessun file.')]));
+    $('media-list').replaceChildren(...(rows.length ? rows : [h('li', { className: 'hint' }, 'No files.')]));
   }
   const mediaFile = $<HTMLInputElement>('media-file');
   $('add-media').onclick = () => mediaFile.click();
   mediaFile.onchange = async () => {
     for (const chosen of mediaFile.files ?? []) {
       const { name, kept } = await desk.media.add(chosen);
-      notice(kept ? `Aggiunto "${name}".` : `"${name}" si usa ora, ma il browser non lo conserva.`);
+      notice(kept ? `Added "${name}".` : `"${name}" works now, but the browser will not keep it.`);
     }
     mediaFile.value = '';
   };
@@ -256,7 +256,7 @@ export function createPanel(desk: Desk) {
     const project = fromHash(location.hash);
     if (!project) return;
     history.replaceState(null, '', location.pathname + location.search);
-    load(project, 'Progetto da un link: leggi il codice prima di applicarlo.');
+    load(project, 'Project from a link: read the code before applying it.');
   }
   window.addEventListener('hashchange', openLink);
 
