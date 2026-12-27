@@ -3,8 +3,8 @@ import type { Saved } from './store';
 
 export const EXAMPLES: Saved[] = [
   {
-    name: 'Non dormire',
-    code: `text("<NON DORMIRE>*2")
+    name: 'White rabbit',
+    code: `text("<FOLLOW THE WHITE RABBIT>*2")
   .fsize("<200 320>")
   .weight(sine.range(100, 900).slow(2))
   .glitch("0 0 0 .8")

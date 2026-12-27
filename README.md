@@ -18,7 +18,7 @@ Paste into the editor and press **Ctrl+Enter**:
 
 ```js
 setbpm(120)                              // 1 cycle = 4 beats
-text("<NON DORMIRE>*2")
+text("<FOLLOW THE WHITE RABBIT>*2")
   .fsize("<200 320>")                    // pixels on a 1080 high screen
   .weight(sine.range(100, 900).slow(2))  // 100..900
   .glitch("0 0 0 .8")                    // 0..1
