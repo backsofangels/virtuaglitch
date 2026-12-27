@@ -1,224 +1,220 @@
 <p align="center">
-  <img src="docs/header.webp" alt="virtuaglitch: live coding di tipografia cinetica" />
+  <img src="docs/header.webp" alt="virtuaglitch: live coding kinetic typography" />
 </p>
 
 <p align="center">
-  <b><a href="https://backsofangels.github.io/virtuaglitch/">▶ Provalo nel browser</a></b>
+  <b><a href="https://backsofangels.github.io/virtuaglitch/">▶ Try it in the browser</a></b>
 </p>
 
-**Scrivi codice, le parole si muovono.** virtuaglitch è tipografia cinetica dal vivo, con la sintassi dei pattern di
-[Strudel](https://strudel.cc): per lyric video, visual da palco, glitch e caleidoscopi. Cambi il codice, premi
-Ctrl+Invio, e il tempo non si ferma.
+**Write code, words move.** virtuaglitch is live kinetic typography using the pattern syntax of
+[Strudel](https://strudel.cc): for lyric videos, stage visuals, glitches and kaleidoscopes. Change the code, press
+Ctrl+Enter, and time keeps running.
 
-Niente da installare, niente account: è un sito statico.
+Nothing to install, no account: it is a static site. The interface is currently in Italian.
 
-![L'editor a sinistra, l'uscita a destra](docs/app.png)
+## Getting started
 
-![Negativo, muro di contorni, onde per lettera, eco](docs/gallery.png)
-
-## Primi passi
-
-Incolla nell'editor e premi **Ctrl+Invio**:
+Paste into the editor and press **Ctrl+Enter**:
 
 ```js
-setbpm(120)                              // 1 ciclo = 4 battiti
+setbpm(120)                              // 1 cycle = 4 beats
 text("<NON DORMIRE>*2")
-  .fsize("<200 320>")                    // pixel su uno schermo alto 1080
+  .fsize("<200 320>")                    // pixels on a 1080 high screen
   .weight(sine.range(100, 900).slow(2))  // 100..900
   .glitch("0 0 0 .8")                    // 0..1
 ```
 
-Ogni valore può essere un numero, un pattern (`"<200 320>"`) o un segnale (`sine`, `saw`).
-Per più testi insieme, una riga `$: text(...)` per ciascuno.
+Every value can be a number, a pattern (`"<200 320>"`) or a signal (`sine`, `saw`).
+For several texts at once, write one `$: text(...)` line for each.
 
-| Tasto | Azione |
+| Key | Action |
 |---|---|
-| Ctrl+Invio | applica il codice senza fermare il clock |
-| Ctrl+. | ferma tutto |
-| PagGiù / PagSu | riga successiva / precedente del brano (vanno bene anche i telecomandi da presentazione) |
-| Ctrl+Maiusc+H | nasconde o mostra il codice, resta solo l'uscita |
+| Ctrl+Enter | apply the code without stopping the clock |
+| Ctrl+. | stop everything |
+| PageDown / PageUp | next / previous line of the song (presentation clickers work too) |
+| Ctrl+Shift+H | hide or show the code, leaving only the output |
 
-Se il codice ha un errore, resta in onda la versione precedente.
+If the code has an error, the previous version stays on air.
 
-## Cosa si può fare
+## What you can do
 
-La lista completa, con un esempio per funzione, è nella scheda **Reference** del sito.
+The full list, with an example for each function, is in the **Reference** tab of the site.
 
-| Cosa | Funzioni |
+| Area | Functions |
 |---|---|
-| Testo | `text` `line` `split` `block` `font` |
-| Aspetto | `fsize` `weight` `color` `x` `y` `rot` `tracking` `stretchx` `stretchy` `skew` `outline` `box` `underline` `ghost` `extrude` |
-| Composizione | `wall` `marquee` `circle` |
-| Animazione | `enter` `exit` `ease` `anim` `stagger` |
-| Effetti | `glitch` `kaleid` `trail` |
+| Text | `text` `line` `split` `block` `font` |
+| Look | `fsize` `weight` `color` `x` `y` `rot` `tracking` `stretchx` `stretchy` `skew` `outline` `box` `underline` `ghost` `extrude` |
+| Composition | `wall` `marquee` `circle` |
+| Animation | `enter` `exit` `ease` `anim` `stagger` |
+| Effects | `glitch` `kaleid` `trail` |
 | Camera | `shake` `camzoom` |
-| 3D e media | `tiltx` `tilty` `fill` `backdrop` `knockout` |
-| Per lettera | `eachColor` `eachWeight` `eachRot` `eachScale` `eachY` |
+| 3D and media | `tiltx` `tilty` `fill` `backdrop` `knockout` |
+| Per letter | `eachColor` `eachWeight` `eachRot` `eachScale` `eachY` |
 | Tempo | `setbpm` |
 
-### Lettere, parole, righe
+### Letters, words, lines
 
 ```js
-text('NON DORMIRE\nANCORA')   // \n va a capo (solo in '...')
+text('NON DORMIRE\nANCORA')   // \n breaks the line (only inside '...')
   .split("letters")           // letters, words, lines
   .enter("up")                // fade, up, down, left, right, drop, zoom, spin, flip, blur, wipe, scramble
   .exit("spin")
-  .stagger(.02)               // ritardo tra un pezzo e il successivo, in cicli
+  .stagger(.02)               // delay between one piece and the next, in cycles
 ```
 
-Entrata e uscita durano 1/8 di ciclo (meno negli eventi brevi): si cambia con `.anim()`. La curva si sceglie con
-`.ease()`: `out`, `linear`, `back`, `elastic`, `bounce`. Se `stagger` è troppo alto viene ridotto, così tutte le
-lettere fanno in tempo a comparire.
+Entrance and exit last 1/8 of a cycle (less for short events): change it with `.anim()`. Pick the curve with
+`.ease()`: `out`, `linear`, `back`, `elastic`, `bounce`. A `stagger` that is too large gets reduced, so every
+letter has time to appear.
 
-### Valori diversi per ogni lettera
+### A different value for each letter
 
 ```js
 text('SVEGLIA').split("letters")
-  .eachColor("red yellow cyan")          // colore
-  .eachWeight(sine.range(100, 900))      // peso
-  .eachRot(sine.range(-.05, .05))        // giri, sommati a .rot()
-  .eachScale(sine.range(.8, 1.2))        // grandezza
-  .eachY(sine.range(-.2, .2))            // spostamento, in multipli di fsize
+  .eachColor("red yellow cyan")          // colour
+  .eachWeight(sine.range(100, 900))      // weight
+  .eachRot(sine.range(-.05, .05))        // turns, added to .rot()
+  .eachScale(sine.range(.8, 1.2))        // size
+  .eachY(sine.range(-.2, .2))            // offset, in multiples of fsize
 ```
 
-Il pezzo numero i di n legge il pattern al tempo `t + i/n`: un ciclo del pattern copre tutto il testo e i valori
-scorrono lungo le lettere. Con `.fast(2)` l'onda si ripete due volte, con `.slow(2)` una metà.
+Piece i of n reads the pattern at time `t + i/n`: one cycle of the pattern covers the whole text, and the values
+run along the letters. With `.fast(2)` the wave repeats twice, with `.slow(2)` you see half of it.
 
-### Font
+### Fonts
 
 ```js
 text("a b c").font("<anton playfair caveat>")   // inter, anton, bebas, oswald, playfair, mono, caveat, rubik
 ```
 
-### Forma, composizione, camera, 3D
+### Shape, composition, camera, 3D
 
 ```js
 text("CIAO")
-  .tracking(.3)              // spazio tra lettere, in multipli di fsize
-  .stretchx(.8).stretchy(2)  // tirata
-  .skew(.05)                 // inclinata, in giri
-  .outline(4)                // solo contorno, in pixel
-  .box("red")                // evidenziatore dietro (.underline("orange"))
-  .ghost(4)                  // eco (.extrude(30): spessore)
+  .tracking(.3)              // letter spacing, in multiples of fsize
+  .stretchx(.8).stretchy(2)  // stretched
+  .skew(.05)                 // slanted, in turns
+  .outline(4)                // outline only, in pixels
+  .box("red")                // highlight behind (.underline("orange"))
+  .ghost(4)                  // echo (.extrude(30): depth)
 
-text("SUONA").wall(5).marquee(.2)        // righe ripetute che scorrono
+text("SUONA").wall(5).marquee(.2)        // repeated rows that scroll
 text('GIRA CON ME · ').circle(400).rot(saw.slow(4))
-text("ORA").tiltx(.15).tilty(sine.range(-.1, .1))          // prospettiva, max .24 giri
-text("BUM").shake("0 0 0 .6").camzoom(saw.range(1, 1.3))   // muove tutta l'inquadratura
+text("ORA").tiltx(.15).tilty(sine.range(-.1, .1))          // perspective, up to .24 turns
+text("BUM").shake("0 0 0 .6").camzoom(saw.range(1, 1.3))   // moves the whole picture
 ```
 
-### Colore, rotazione, caleidoscopio, scia
+### Colour, rotation, kaleidoscope, trail
 
 ```js
 text("GLITCH")
-  .color("<orange cyan>")   // colori CSS, è il .color() di Strudel
-  .rot(saw)                 // giri: 0.25 = 90° in senso orario
-  .kaleid(8)                // spicchi a specchio, 0 = spento (max 24)
-  .trail(.9)                // scia, 0..0.98
-  .x(.68)                   // il caleidoscopio riflette ciò che è fuori centro
+  .color("<orange cyan>")   // CSS colours, this is Strudel's .color()
+  .rot(saw)                 // turns: 0.25 = 90° clockwise
+  .kaleid(8)                // mirrored slices, 0 = off (up to 24)
+  .trail(.9)                // trail, 0..0.98
+  .x(.68)                   // the kaleidoscope reflects what is off centre
 ```
 
-`.x()` e `.y()` vanno da 0 a 1 (0.5 è il centro). `glitch`, `kaleid` e `trail` si applicano a tutta l'immagine,
-con il valore più alto tra le parole visibili.
+`.x()` and `.y()` go from 0 to 1 (0.5 is the centre). `glitch`, `kaleid` and `trail` apply to the whole image,
+using the highest value among the visible words.
 
-### Immagini e video
+### Pictures and videos
 
-Caricali nella scheda **Media**; ognuno prende un nome ricavato dal file.
+Load them in the **Media** tab; each one gets a name taken from its file.
 
 ```js
-text("CITTA").font("anton").fsize(500).fill("skyline")   // dentro le lettere
-text("ORA").backdrop("skyline")                          // dietro, attenuato
-text("VUOTO").fsize(600).knockout("white")               // negativo: schermo pieno, lettere bucate
-text("VUOTO").knockout("skyline").backdrop("mare")       // nei buchi si vede lo sfondo
+text("CITTA").font("anton").fsize(500).fill("skyline")   // inside the letters
+text("ORA").backdrop("skyline")                          // behind, dimmed
+text("VUOTO").fsize(600).knockout("white")               // negative space: full screen, letters cut out
+text("VUOTO").knockout("skyline").backdrop("sea")        // the backdrop shows through the holes
 ```
 
-I video girano in muto e in ciclo. I file restano solo in quel browser: **non** viaggiano con link o file progetto.
-Se manca un file le parole si disegnano normali e sotto compare il nome mancante.
+Videos play muted and looped. The files stay in that browser only: they do **not** travel with links or project
+files. If a file is missing the words are drawn normally and its name is shown below the editor.
 
-### Testo del brano
+### Song lyrics
 
-Scrivi il testo nella scheda **Brano**, una riga per volta; ` / ` va a capo dentro la riga.
-Nel codice `line` è la riga corrente: l'entrata riparte a ogni cambio di riga, l'uscita non si applica.
+Write the lyrics in the **Brano** (song) tab, one line at a time; ` / ` breaks a line in two.
+In the code, `line` is the current line: the entrance restarts on every change, the exit does not apply.
 
 ```js
-text(line).block(.9)          // ogni riga larga il 90% dello schermo
+text(line).block(.9)          // each line 90% of the screen wide
   .split("words").enter("up")
   .ease("bounce")
   .anim(.25)
   .stagger(.05)
 ```
 
-Con `.block()` la grandezza la decide la larghezza; se le righe non stanno in altezza si rimpiccioliscono.
+With `.block()` the width decides the size; lines that do not fit in height get smaller.
 
-## Parole e frasi
+## Words and phrases
 
-| Scrivi | Risultato |
+| You write | Result |
 |---|---|
-| `"NON DORMIRE"` | mini-notazione: due eventi |
-| `"NON_DORMIRE"` | un evento, `_` diventa spazio |
-| `'Non dormire, mai!'` | testo letterale, un evento |
-| `cat('uno!', 'due?')` | una frase per ciclo |
+| `"NON DORMIRE"` | mini-notation: two events |
+| `"NON_DORMIRE"` | one event, `_` becomes a space |
+| `'Non dormire, mai!'` | literal text, one event |
+| `cat('uno!', 'due?')` | one phrase per cycle |
 
-Accenti e apostrofi funzionano in `"..."`. In `'...'` usa `’` o `\'`.
-In `"..."` la punteggiatura ha il significato di Strudel (`!` ripete, `?` toglie a caso, `,` sovrappone,
-`|` sceglie, `:` crea una lista): per scriverla usa `'...'`.
+Accents and apostrophes work inside `"..."`. Inside `'...'` use `’` or `\'`.
+Inside `"..."` punctuation has its Strudel meaning (`!` repeats, `?` drops at random, `,` stacks,
+`|` chooses, `:` builds a list): to write it on screen use `'...'`.
 
-## Differenze da Strudel
+## Differences from Strudel
 
-Le funzioni di virtuaglitch leggono il valore a ogni frame, non solo all'inizio dell'evento: così `sine` anima una
-parola mentre è sullo schermo. Fa eccezione `.color()`, che è quello di Strudel. Si usa `fsize` perché `size` in
-Strudel è il riverbero.
+virtuaglitch functions read their value on every frame, not only when the event starts: so `sine` animates a word
+while it is on screen. The exception is `.color()`, which is Strudel's own. It is `fsize` because `size` in Strudel
+is the reverb.
 
-## Schede sotto l'editor
+## Tabs under the editor
 
-| Scheda | Cosa fa |
+| Tab | What it does |
 |---|---|
-| Brano | testo della canzone, riga corrente |
-| Pattern | esempi pronti e i tuoi salvati (nuovo, duplica, elimina); "Lavoro precedente" recupera l'ultimo lavoro sostituito da un caricamento, uno solo |
-| Effetti | un clic aggiunge l'effetto al codice |
-| Media | immagini e video da usare nelle lettere, attorno o come sfondo |
-| Reference | tutte le funzioni aggiunte, con ricerca |
-| Export | progetto in file `.json`, link da condividere, PNG del fotogramma |
-| Impostazioni | carattere, numeri di riga, a capo; formato 16:9, 9:16 o 1:1 e sfondo; nascondi il codice |
+| Brano | song lyrics and current line |
+| Pattern | ready-made examples and your saved ones (new, duplicate, delete); "Lavoro precedente" brings back the last work replaced by loading something, only one |
+| Effetti | one click adds the effect to the code |
+| Media | pictures and videos to use inside the letters, around them or behind |
+| Reference | every added function, with search |
+| Export | project as a `.json` file, shareable link, PNG of the frame |
+| Impostazioni | font size, line numbers, wrap; 16:9, 9:16 or 1:1 output and background; hide the code |
 
-Un clic sulla scheda aperta la richiude e lascia spazio all'editor.
+Clicking the open tab folds it and gives the editor more room.
 
-Codice, testo, pattern e impostazioni restano nel browser: non sono un backup, per quello scarica il progetto.
+Code, lyrics, patterns and settings stay in the browser: that is not a backup, download the project for that.
 
 > [!CAUTION]
-> Il codice è JavaScript e gira nella pagina. **Leggi un link o un file ricevuto da altri prima di premere Applica.**
-> Il link contiene tutto il progetto, testo del brano compreso.
+> The code is JavaScript and runs in the page. **Read a link or a file you got from someone else before pressing
+> Applica.** A link contains the whole project, lyrics included.
 
-## Limite lampeggi
+## Flash limiter
 
 > [!WARNING]
-> Riduce il rischio per chi è fotosensibile, ma **non è una certificazione**.
+> It lowers the risk for people with photosensitivity, but it is **not a certification**.
 
-Attivo di default: se l'immagine cambierebbe più di 3 volte al secondo tra chiaro e scuro (o sul rosso saturo),
-trattiene il frame precedente. I cambiamenti su una piccola area (meno di 4 celle su 64: per esempio due lettere
-singole alla dimensione predefinita) non vengono contati e passano. Anche movimenti rapidi su tutto lo schermo
-(caleidoscopio con `rot`) contano come lampeggi: l'immagine va a scatti.
+On by default: if the image would switch between light and dark (or saturated red) more than 3 times a second, the
+previous frame is held. Changes over a small area (fewer than 4 cells out of 64: for example two single letters at
+the default size) are not counted and go through. Fast movement across the whole screen (a kaleidoscope with `rot`)
+counts as flashing too: the image stutters.
 
-## Sviluppo
+## Development
 
-Serve Node 24.
+Requires Node 24.
 
 ```sh
-npm install       # dipendenze
-npm run dev       # in locale: http://localhost:5173
-npm test          # test
-npm run build     # controllo dei tipi e build statica in dist/
-npm run preview   # prova la build in locale
+npm install       # dependencies
+npm run dev       # local: http://localhost:5173
+npm test          # tests
+npm run build     # type check and static build into dist/
+npm run preview   # try the build locally
 ```
 
-- `src/engine`: dal codice a "cosa disegnare al tempo t" (nessun DOM)
-- `src/render`: testo su canvas 2D, immagini e video, prospettiva, shader WebGL2, limite lampeggi
-- `src/ui`: editor, pulsanti, tasti, schede (`panel.ts`), salvataggio (`store.ts`), esempi e reference (`library.ts`)
+- `src/engine`: from code to "what to draw at time t" (no DOM)
+- `src/render`: text on a 2D canvas, pictures and videos, perspective, WebGL2 shader, flash limiter
+- `src/ui`: editor, buttons, keys, tabs (`panel.ts`), saving (`store.ts`), examples and reference (`library.ts`)
 
-TypeScript e Vite, senza framework. Ogni push su `main` esegue test e build e pubblica su GitHub Pages
+TypeScript and Vite, no framework. Every push to `main` runs tests and build, then publishes to GitHub Pages
 (`.github/workflows/pages.yml`).
 
-## Licenza
+## License
 
-[AGPL-3.0-or-later](LICENSE). Font sotto [SIL OFL 1.1](public/fonts-OFL.txt): Inter nel repository, Anton,
-Bebas Neue, Oswald, Playfair Display, Space Mono, Caveat e Rubik Glitch dai pacchetti Fontsource.
+[AGPL-3.0-or-later](LICENSE). Fonts under the [SIL OFL 1.1](public/fonts-OFL.txt): Inter in the repository, Anton,
+Bebas Neue, Oswald, Playfair Display, Space Mono, Caveat and Rubik Glitch from the Fontsource packages.
