@@ -1,4 +1,4 @@
-# visuaglitch
+# virtuaglitch
 
 Live coding di tipografia cinetica con la sintassi dei pattern di [Strudel](https://strudel.cc).
 

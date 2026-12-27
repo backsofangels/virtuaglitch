@@ -1,5 +1,5 @@
 ---
-name: visuaglitch
+name: virtuaglitch
 description: Strumento da palco per tipografia cinetica dal vivo
 colors:
   stage: "#000000"

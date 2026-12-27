@@ -3,7 +3,7 @@ import type { Media } from '../render/media';
 import { EXAMPLES, REFERENCE } from './library';
 import { DEFAULTS, fromHash, parseProject, parseState, toHash, type Project, type Saved, type Settings } from './store';
 
-const KEY = 'visuaglitch';
+const KEY = 'visuaglitch'; // the old name: changing it would lose what browsers have saved
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export interface Desk {
@@ -182,7 +182,7 @@ export function createPanel(desk: Desk) {
 
   // export
   $('save-file').onclick = () =>
-    download('visuaglitch.json', new Blob([JSON.stringify(desk.read(), null, 2)], { type: 'application/json' }));
+    download('virtuaglitch.json', new Blob([JSON.stringify(desk.read(), null, 2)], { type: 'application/json' }));
   const file = $<HTMLInputElement>('file');
   $('open-file').onclick = () => file.click();
   file.onchange = async () => {
@@ -191,7 +191,7 @@ export function createPanel(desk: Desk) {
     const project = chosen.size < 1_000_000 ? parseProject(await chosen.text()) : undefined;
     file.value = '';
     if (project) load(project, `Aperto ${chosen.name}. Leggi il codice prima di applicarlo.`);
-    else notice(`${chosen.name} non è un progetto visuaglitch.`);
+    else notice(`${chosen.name} non è un progetto virtuaglitch.`);
   };
   $('share').onclick = async () => {
     const url = location.href.split('#')[0] + toHash(desk.read());
@@ -202,7 +202,7 @@ export function createPanel(desk: Desk) {
       prompt('Copia il link', url);
     }
   };
-  $('png').onclick = () => desk.png((blob) => blob && download('visuaglitch.png', blob));
+  $('png').onclick = () => desk.png((blob) => blob && download('virtuaglitch.png', blob));
 
   // pictures and videos
   function listMedia() {

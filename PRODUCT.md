@@ -1,4 +1,4 @@
-# visuaglitch
+# virtuaglitch
 
 ## Register
 
