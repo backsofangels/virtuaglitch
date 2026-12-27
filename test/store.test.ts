@@ -1,3 +1,4 @@
+import readme from '../README.md?raw';
 import { expect, it } from 'vitest';
 import { mediaName } from '../src/render/media';
 import { createEngine } from '../src/engine/engine';
@@ -44,4 +45,12 @@ it('gives media names that work inside the code and never collide', () => {
   expect(mediaName('Foto Città.PNG')).toBe('fotocitta');
   expect(mediaName('20240512_183012.mp4')).toBe('file20240512183012');
   expect(mediaName('foto.jpg', ['foto', 'foto2'])).toBe('foto3');
+});
+
+it('runs every code block of the README', async () => {
+  const blocks = [...readme.matchAll(/```js\r?\n([\s\S]*?)```/g)].map((m) => m[1]);
+  expect(blocks.length).toBeGreaterThan(5);
+  const engine = createEngine();
+  for (const code of blocks) expect([code, await engine.evaluate(code)]).toEqual([code, undefined]);
+  engine.stop();
 });
