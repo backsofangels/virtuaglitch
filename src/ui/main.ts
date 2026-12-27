@@ -1,8 +1,10 @@
 import { javascript } from '@codemirror/lang-javascript';
 import { oneDark } from '@codemirror/theme-one-dark';
+import { redo } from '@codemirror/commands';
 import { Compartment } from '@codemirror/state';
+import { keymap } from '@codemirror/view';
 import { basicSetup, EditorView } from 'codemirror';
-import { insertCall } from './insert';
+import { insertCall, nextBlock } from './insert';
 import { createPanel } from './panel';
 import { EXAMPLES } from './library';
 import { FORMATS } from './store';
@@ -45,6 +47,7 @@ const editor = new EditorView({
   extensions: [
     look.of([]),
     basicSetup,
+    keymap.of([{ key: 'Ctrl-Shift-z', run: redo }]), // as on strudel.cc: on Windows it is not there by default
     javascript(),
     deskTheme,
     oneDark,
@@ -155,10 +158,20 @@ window.addEventListener(
   'keydown',
   (event) => {
     const ctrl = event.ctrlKey || event.metaKey;
+    // Ctrl+Alt is AltGr on Windows, which types characters
+    const alt = event.altKey && !ctrl;
+    const jump = (direction: 1 | -1) => () => {
+      const at = nextBlock(editor.state.doc.toString(), editor.state.selection.main.head, direction);
+      if (at === undefined) return;
+      editor.dispatch({ selection: { anchor: at }, scrollIntoView: true });
+      editor.focus();
+    };
     // PageDown/PageUp are also what presentation clickers send
     const action =
-      ctrl && event.key === 'Enter' ? run
-      : ctrl && event.key === '.' ? () => engine.stop()
+      (ctrl || alt) && event.key === 'Enter' ? run
+      : (ctrl || alt) && event.key === '.' ? () => engine.stop()
+      : alt && event.code === 'KeyW' ? jump(1)
+      : alt && event.code === 'KeyQ' ? jump(-1)
       : ctrl && event.shiftKey && event.key.toLowerCase() === 'h' ? () => hideDesk(!document.body.classList.contains('performing'))
       : event.key === 'PageDown' ? () => showLine(engine.step(1))
       : event.key === 'PageUp' ? () => showLine(engine.step(-1))
@@ -195,6 +208,12 @@ function loop(ms: number) {
 
   const running = engine.running();
   stop.disabled = !running;
+  // as on strudel.cc: once the clock runs, the same button swaps the code without stopping it
+  const label = running ? 'Update' : 'Apply';
+  if ($('run-label').textContent !== label) {
+    $('run-label').textContent = label;
+    runButton.title = `${label} the code (Ctrl+Enter)`;
+  }
   const beat = running && cycle >= 0 ? Math.floor((cycle % 1) * beats.length) : -1;
   beats.forEach((segment, i) => segment.classList.toggle('on', i === beat));
   requestAnimationFrame(loop);

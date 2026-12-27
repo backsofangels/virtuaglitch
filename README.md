@@ -29,8 +29,10 @@ For several texts at once, write one `$: text(...)` line for each.
 
 | Key | Action |
 |---|---|
-| Ctrl+Enter | apply the code without stopping the clock |
-| Ctrl+. | stop everything |
+| Ctrl+Enter or Alt+Enter | apply the code (the button reads **Update** while the clock runs) |
+| Ctrl+. or Alt+. | stop everything |
+| Alt+W / Alt+Q | jump to the next / previous `$:` block |
+| Ctrl+Shift+Z | redo |
 | PageDown / PageUp | next / previous line of the song (presentation clickers work too) |
 | Ctrl+Shift+H | hide or show the code, leaving only the output |
 

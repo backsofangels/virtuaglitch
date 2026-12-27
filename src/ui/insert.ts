@@ -1,5 +1,11 @@
 // Where an effect picked from the list goes: at the end of a text(...) chain, never inside another statement.
 
+/** Where the next (1) or previous (-1) `$:` block starts, wrapping around. As Alt+W and Alt+Q on strudel.cc. */
+export function nextBlock(code: string, from: number, direction: 1 | -1): number | undefined {
+  const starts = [...code.matchAll(/^[ \t]*\$:/gm)].map((m) => m.index);
+  return direction > 0 ? (starts.find((s) => s > from) ?? starts[0]) : (starts.filter((s) => s < from).at(-1) ?? starts.at(-1));
+}
+
 /** Returns `code` with `call` added, and the position right after it. `line` is the cursor's line, from 0. */
 export function insertCall(code: string, line: number, call: string): { code: string; end: number } {
   const lines = code.split('\n');
@@ -15,7 +21,7 @@ export function insertCall(code: string, line: number, call: string): { code: st
   let end = start;
   if (start < 0) {
     while (lines.length && !lines.at(-1)!.trim()) lines.pop();
-    lines.push('text("ciao")');
+    lines.push('text("hello")');
     end = lines.length - 1;
   } else {
     for (let next = end + 1; next < lines.length; next++) {

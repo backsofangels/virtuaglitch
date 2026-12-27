@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createEngine } from '../src/engine/engine';
-import { insertCall } from '../src/ui/insert';
+import { insertCall, nextBlock } from '../src/ui/insert';
 import { EXAMPLES, REFERENCE } from '../src/ui/library';
 
 const add = (code: string, line: number) => insertCall(code, line, '.glitch(1)').code;
@@ -15,9 +15,15 @@ it('adds at the end of the chain the cursor is in', () => {
 
 it('finds the text from any other line, or makes one', () => {
   expect(add('setbpm(90)\n\ntext("a")', 0)).toBe('setbpm(90)\n\ntext("a")\n  .glitch(1)');
-  expect(add('', 0)).toBe('text("ciao")\n  .glitch(1)');
+  expect(add('', 0)).toBe('text("hello")\n  .glitch(1)');
   const { code, end } = insertCall('text("a")', 0, '.glitch(1)');
   expect(code.slice(0, end)).toBe(code);
+});
+
+it('jumps between the $: blocks, wrapping around', () => {
+  const code = '$: a\nb\n$: c\n';
+  expect([nextBlock(code, 0, 1), nextBlock(code, 7, 1), nextBlock(code, 7, -1), nextBlock(code, 0, -1)]).toEqual([7, 0, 0, 7]);
+  expect(nextBlock('text("a")', 0, 1)).toBeUndefined();
 });
 
 it('gives working code for every effect on every example', async () => {
