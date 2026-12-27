@@ -5,7 +5,7 @@ import { loadScope, OWN_NAMES, song } from '../src/engine/scope';
 import { sceneAt } from '../src/engine/scene';
 import { layout } from '../src/engine/layout';
 import { fixApostrophes } from '../src/engine/preprocess';
-import { createEngine } from '../src/engine/engine';
+import { createEngine, SCHEDULE_LAG } from '../src/engine/engine';
 
 const taken = OWN_NAMES.filter((name) => name in core || name in core.Pattern.prototype);
 
@@ -127,4 +127,18 @@ it('follows the song line by line, restarting the entrance', async () => {
   Object.assign(song, { index: 1, since: 41 });
   expect((await scene(code, 41.05))[0]).toMatchObject({ text: 'seconda_riga', color: 'red' });
   expect((await scene(code, 41.05))[0].age).toBeCloseTo(0.05);
+});
+
+it('hands each event to the output when the words reach that cycle', async () => {
+  const getTime = () => performance.now() / 1000;
+  const due: { begin: number; time: number }[] = [];
+  const engine = createEngine(getTime, (hap, time) => due.push({ begin: Number(hap.whole.begin), time }));
+  await engine.evaluate('text("a b c d e f g h")');
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  const now = getTime();
+  const { cycle } = engine.frame();
+  expect(due.length).toBeGreaterThan(2);
+  // default tempo: half a cycle per second
+  for (const { begin, time } of due) expect(cycle + (time - SCHEDULE_LAG - now) * 0.5).toBeCloseTo(begin, 2);
+  engine.stop();
 });

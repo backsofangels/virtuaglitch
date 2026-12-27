@@ -12,6 +12,17 @@ export const EXAMPLES: Saved[] = [
     song: '',
   },
   {
+    name: 'Sound and words',
+    code: `setbpm(120)
+
+$: s("bd ~ sd ~, hh*8").gain(.6)
+$: note("c2 c2 eb2 g1").s("sawtooth").lpf(700).gain(.7)
+$: text("<FOLLOW THE WHITE RABBIT>*4").font("anton").fsize(320)
+  .glitch("0 0 0 .8")
+`,
+    song: '',
+  },
+  {
     name: 'Lyric video',
     code: `setbpm(90)
 
@@ -80,7 +91,7 @@ $: text("NOW").font("playfair").fsize(260).tilty(sine.range(-.12, .12).slow(2)).
 
 export interface Entry {
   name: string;
-  group: 'Text' | 'Look' | 'Composition' | 'Animation' | 'Effects' | 'Camera' | '3D and media' | 'Per letter' | 'Tempo';
+  group: 'Text' | 'Look' | 'Composition' | 'Animation' | 'Effects' | 'Camera' | '3D and media' | 'Per letter' | 'Tempo' | 'Sound';
   args: string;
   info: string;
   example: string;
@@ -136,5 +147,11 @@ export const REFERENCE: Entry[] = [
   { name: 'eachScale', group: 'Per letter', args: '0..5', info: 'Size of each piece.', example: `text('abc').split("letters").eachScale(sine.range(.8, 1.2))`, insert: '.eachScale(sine.range(.8, 1.2))' },
   { name: 'eachY', group: 'Per letter', args: 'multiples of fsize', info: 'Vertical wave.', example: `text('abc').split("letters").eachY(sine.range(-.2, .2))`, insert: '.eachY(sine.range(-.2, .2))' },
 
+  { name: 's', group: 'Sound', args: 'sound name', info: 'Plays a sound. Drums: bd sd hh oh cp cb ht lt. Synths: sine, sawtooth, square, triangle, white, pink.', example: `s("bd sd, hh*8")` },
+  { name: 'note', group: 'Sound', args: 'note names', info: 'Plays notes. Pick the synth with .s().', example: `note("c2 eb2 g2").s("sawtooth")` },
+  { name: 'lpf', group: 'Sound', args: 'Hz', info: 'Low-pass filter: a darker sound.', example: `note("c2").s("sawtooth").lpf(600)` },
+  { name: 'gain', group: 'Sound', args: '0..1', info: 'Volume.', example: `s("hh*8").gain(.4)` },
+  { name: 'room', group: 'Sound', args: '0..1', info: 'Reverb.', example: `s("cp").room(.6)` },
+  { name: 'delay', group: 'Sound', args: '0..1', info: 'Echo.', example: `s("cp").delay(.5)` },
   { name: 'setbpm', group: 'Tempo', args: 'beats per minute', info: 'Tempo. 1 cycle is 4 beats.', example: `setbpm(90)\ntext("a")` },
 ];

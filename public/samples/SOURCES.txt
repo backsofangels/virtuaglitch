@@ -1,0 +1,11 @@
+Drum samples from VCSL (Versilian Community Sample Library), CC0 1.0 (public domain).
+https://github.com/sgossner/VCSL at commit 7f9e4b50cf48d03092cbcb8091c77bc67cd81409
+Changes: silence trimmed, shortened, faded, normalised, mono 16-bit.
+
+sd.wav  Membranophones/Struck Membranophones/Snare Drum, Modern 1/Snare2_HitSN_v7_rr1_Mid.wav
+hh.wav  Idiophones/Struck Idiophones/Hi-Hat Cymbal/HiHat_Close_rr1_Mid.wav
+oh.wav  Idiophones/Struck Idiophones/Hi-Hat Cymbal/HiHat_HitO_rr1_Mid.wav
+cp.wav  Idiophones/Struck Idiophones/Claps/Clap_rr1.wav
+cb.wav  Idiophones/Struck Idiophones/Cowbells/Cowbell1_Normal_v3_rr1_Mid.wav
+ht.wav  Membranophones/Struck Membranophones/Tom 1/Stick/TomH_HitS_v3_rr1_Mid.wav
+lt.wav  Membranophones/Struck Membranophones/Tom 2/Stick/TomL_HitS_v3_rr1_Mid.wav

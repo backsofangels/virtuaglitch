@@ -6,7 +6,7 @@
   <b><a href="https://backsofangels.github.io/virtuaglitch/">▶ Try it in the browser</a></b>
 </p>
 
-**Write code, words move.** virtuaglitch is live kinetic typography using the pattern syntax of
+**Write code, words move.** virtuaglitch is live kinetic typography, with sound, using the pattern syntax of
 [Strudel](https://strudel.cc): for lyric videos, stage visuals, glitches and kaleidoscopes. Change the code, press
 Ctrl+Enter, and time keeps running.
 
@@ -51,6 +51,7 @@ The full list, with an example for each function, is in the **Reference** tab of
 | 3D and media | `tiltx` `tilty` `fill` `backdrop` `knockout` |
 | Per letter | `eachColor` `eachWeight` `eachRot` `eachScale` `eachY` |
 | Tempo | `setbpm` |
+| Sound | `s` `note` `lpf` `gain` `room` `delay` |
 
 ### Letters, words, lines
 
@@ -146,6 +147,23 @@ text(line).block(.9)          // each line 90% of the screen wide
 
 With `.block()` the width decides the size; lines that do not fit in height get smaller.
 
+## Sound
+
+The audio is Strudel's own engine, on the same clock as the words. Lines with `s()` or `note()` play, lines with
+`text()` show.
+
+```js
+$: s("bd ~ sd ~, hh*8").gain(.6)
+$: note("c2 c2 eb2 g1").s("sawtooth").lpf(700).gain(.7)
+$: text("<FOLLOW THE WHITE RABBIT>*4")
+```
+
+- Drums: `bd` (synthesized), `sd` `hh` `oh` `cp` `cb` `ht` `lt` (CC0 samples).
+- Synths: `sine` `sawtooth` `square` `triangle` `white` `pink`.
+
+The sample banks of strudel.cc are **not** included, because they do not declare a license: code that names them
+shows "unknown sound" and stays silent. Scales and chords are not included either.
+
 ## Words and phrases
 
 | You write | Result |
@@ -208,13 +226,19 @@ npm run preview   # try the build locally
 ```
 
 - `src/engine`: from code to "what to draw at time t" (no DOM)
+- `src/audio`: sound, through Strudel's `superdough`
 - `src/render`: text on a 2D canvas, pictures and videos, perspective, WebGL2 shader, flash limiter
 - `src/ui`: editor, buttons, keys, tabs (`panel.ts`), saving (`store.ts`), examples and reference (`library.ts`)
 
 TypeScript and Vite, no framework. Every push to `main` runs tests and build, then publishes to GitHub Pages
 (`.github/workflows/pages.yml`).
 
-## License
+## Credits and license
+
+Patterns and sound come from [Strudel](https://strudel.cc), by the Strudel contributors
+([source](https://codeberg.org/uzu/strudel), AGPL-3.0-or-later). virtuaglitch is an independent project, not
+affiliated with them. Drum samples from [VCSL](https://github.com/sgossner/VCSL), CC0
+([details](public/samples/SOURCES.txt)).
 
 [AGPL-3.0-or-later](LICENSE). Fonts under the [SIL OFL 1.1](public/fonts-OFL.txt): Inter in the repository, Anton,
 Bebas Neue, Oswald, Playfair Display, Space Mono, Caveat and Rubik Glitch from the Fontsource packages.

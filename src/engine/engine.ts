@@ -1,4 +1,4 @@
-import { repl, evalScope } from '@strudel/core';
+import { repl, evalScope, silence } from '@strudel/core';
 import { transpiler } from '@strudel/transpiler';
 import { fixApostrophes } from './preprocess';
 import { loadScope, song } from './scope';
@@ -7,13 +7,21 @@ import { sceneAt, type Word } from './scene';
 // 1 cycle = 4 beats
 const cpsOf = (bpm: number) => bpm / 240;
 
+// Strudel's clock hands an event a time this much after frame() reaches its cycle: its 0.1 s
+// latency minus its 0.05 s tick. A test fails if an update changes it.
+export const SCHEDULE_LAG = 0.05;
+
 export interface Frame {
   cycle: number;
   words: Word[];
   error?: string;
 }
 
-export function createEngine(getTime = () => performance.now() / 1000) {
+// Sound is injected: the engine only says when each event is due.
+export function createEngine(
+  getTime = () => performance.now() / 1000,
+  output: (hap: any, time: number, cps: number) => unknown = () => {},
+) {
   let error: string | undefined;
   let pattern: any;
   let previous: any;
@@ -22,7 +30,7 @@ export function createEngine(getTime = () => performance.now() / 1000) {
   const strudel = repl({
     getTime,
     transpiler,
-    onSchedule: () => {}, // visuals are pulled every frame, nothing to push yet
+    onSchedule: output, // for sound: visuals are pulled every frame instead
     onEvalError: (e: Error) => (error = e.message),
     // Runs before the swap: throwing here keeps the previous pattern playing.
     editPattern: (next: any) => {
@@ -78,6 +86,7 @@ export function createEngine(getTime = () => performance.now() / 1000) {
       } catch (e) {
         // failed later than the dry run reached: go back to the previous version
         [pattern, previous] = [previous, undefined];
+        void strudel.scheduler.setPattern(pattern ?? silence, true); // the sound goes back too
         const words = pattern ? sceneAt(pattern, cycle) : [];
         return { cycle, words, error: (e as Error).message };
       }

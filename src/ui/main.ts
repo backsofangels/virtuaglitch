@@ -6,6 +6,7 @@ import { insertCall } from './insert';
 import { createPanel } from './panel';
 import { EXAMPLES } from './library';
 import { FORMATS } from './store';
+import { audioTime, missingSound, play, startAudio } from '../audio/audio';
 import { createEngine } from '../engine/engine';
 import { createMedia } from '../render/media';
 import { createRenderer } from '../render/renderer';
@@ -55,7 +56,7 @@ const editor = new EditorView({
   ],
   parent: $('editor'),
 });
-const engine = createEngine();
+const engine = createEngine(audioTime, play);
 let mediaChanged = () => {};
 let mediaBroken = (_name: string) => {};
 const media = createMedia(
@@ -132,6 +133,8 @@ const showError = (message = '') =>
   ($('error').textContent = message && engine.running() ? `${message}\nThe previous version stays on air.` : message);
 
 async function run() {
+  // a sound engine that fails must not stop the words
+  await startAudio().catch((e) => console.warn('audio unavailable', e));
   const error = await engine.evaluate(editor.state.doc.toString());
   showError(error);
   bpm.value = String(Math.round(engine.bpm()));
@@ -186,7 +189,8 @@ function loop(ms: number) {
 
   // kept for a second: a message that blinks every frame cannot be read
   const missing = renderer.missing();
-  const held = missing ? `missing file "${missing}" (Media tab)` : !limit.checked ? 'protection off' : ms - heldAt < 1000 ? 'flashes held back' : '';
+  const sound = missingSound();
+  const held = missing ? `missing file "${missing}" (Media tab)` : sound ? `unknown sound "${sound}"` : !limit.checked ? 'protection off' : ms - heldAt < 1000 ? 'flashes held back' : '';
   if ($('held').textContent !== held) $('held').textContent = held;
 
   const running = engine.running();
