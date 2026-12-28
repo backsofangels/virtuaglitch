@@ -31,13 +31,42 @@ vec2 fold(vec2 p) {
   float a = abs(mod(atan(q.y, q.x), wedge) - wedge * 0.5);
   return length(q) * vec2(cos(a), sin(a)) * vec2(1.0 / aspect, 1.0) + 0.5;
 }
+// the image spread into a small rainbow, as through a bad lens
+vec3 spread(vec2 p, float width) {
+  if (width <= 0.0) return texture(tex, fold(p)).rgb;
+  vec3 sum = vec3(0.0), total = vec3(0.0);
+  for (int i = 0; i < 9; i++) {
+    float t = float(i) / 8.0;
+    vec3 w = vec3(smoothstep(0.65, 0.0, t), 1.0 - abs(t - 0.5) * 2.0, smoothstep(0.35, 1.0, t));
+    sum += texture(tex, fold(p + vec2((0.5 - t) * 2.0 * width, 0.0))).rgb * w;
+    total += w;
+  }
+  return sum / total;
+}
 void main() {
-  float tick = floor(time * 32.0);
-  float band = floor(uv.y * 24.0);
-  float shift = (hash(vec2(band, tick)) - 0.5) * step(0.5, hash(vec2(tick, band))) * amount * 0.25;
-  float split = amount * 0.012;
-  vec2 p = vec2(uv.x + shift, uv.y);
-  vec3 now = vec3(texture(tex, fold(p + vec2(split, 0.0))).r, texture(tex, fold(p)).g, texture(tex, fold(p - vec2(split, 0.0))).b);
+  vec2 p = uv;
+  float width = 0.0, lines = 1.0;
+  if (amount > 0.0) {
+    float tick = floor(time * 32.0);
+    // calm moments between the bursts: the word stays readable
+    float a = amount * mix(0.2, 1.0, step(0.65 - 0.45 * amount, hash(vec2(tick, 3.0))));
+    // torn bands of uneven height; most move a little, few a lot
+    float zone = floor(uv.y * 7.0);
+    float parts = 1.0 + floor(hash(vec2(zone, floor(tick * 0.5))) * 6.0);
+    float band = zone * 8.0 + floor(fract(uv.y * 7.0) * parts);
+    float torn = step(1.0 - 0.45 * a, hash(vec2(band, tick)));
+    float d = hash(vec2(tick, band + 0.5)) * 2.0 - 1.0;
+    p.x += torn * d * abs(d) * 0.16 * a;
+    // every line of the screen trembles
+    p.x += (hash(vec2(floor(uv.y * 360.0), tick)) - 0.5) * 0.007 * a;
+    // blocks that arrive in the wrong place
+    vec2 cell = floor(uv * vec2(16.0, 12.0));
+    float lost = step(1.0 - 0.09 * a, hash(cell + tick * 0.37));
+    p += lost * (vec2(hash(cell.yx + tick), hash(cell + 7.0 + tick)) - 0.5) * vec2(0.14, 0.1);
+    width = a * (0.002 + 0.006 * hash(vec2(tick, 9.0)) + 0.007 * torn);
+    lines = 1.0 - 0.3 * a * step(0.5, fract(uv.y * 270.0));
+  }
+  vec3 now = spread(p, width) * lines;
   // the 1/255 lets faint ghosts die: with 8 bit colour, multiplying alone rounds back up
   color = vec4(max(now, texture(previous, uv).rgb * decay - 1.0 / 255.0), 1.0);
 }`;
@@ -62,8 +91,13 @@ void main() {
   vec3 c = vec3(textureLod(tex, uv - fringe, 0.0).r, textureLod(tex, uv, 0.0).g, textureLod(tex, uv + fringe, 0.0).b);
   if (glow > 0.0) {
     vec3 halo = 0.2 * (soft(3.0) + soft(4.0) + soft(5.0) + soft(6.0) + soft(7.0));
+    // light areas do not glow into the dark letters on them
+    float around = dot(soft(7.0), vec3(0.2126, 0.7152, 0.0722));
+    halo *= 1.0 - smoothstep(0.3, 0.6, around);
+    // never as bright as the light itself, or it would fill the holes of the letters
+    halo = 0.6 * (1.0 - exp(-halo * glow * 2.6));
     // only around the shapes: added on top of them it would shift their colour
-    c += halo * glow * 2.2 * (1.0 - max(c.r, max(c.g, c.b)));
+    c += halo * (1.0 - max(c.r, max(c.g, c.b)));
   }
   c *= 1.0 - film * 0.55 * smoothstep(0.35, 1.05, length(centre * vec2(aspect, 1.0)));
   // the last term breaks the bands of 8 bit colour in soft gradients
@@ -215,19 +249,17 @@ export function createRenderer(canvas: HTMLCanvasElement, media: Media) {
     draw(words: Word[], cycle: number, seconds: number, limitFlashes: boolean, before?: Before): boolean {
       const most = (key: 'motionblur' | 'glow' | 'film') => Math.max(0, ...words.map((w) => w[key] ?? 0));
       const shutter = most('motionblur') * SHUTTER;
-      missing = painter.frame(ctx, words, cycle, W, H, background);
       const now = { cycle, words };
       const then = shutter && before ? before(shutter) : now;
       const samples = shutter && before ? Math.min(SAMPLES, painter.steps(now, between(now, then, 1), W, H)) : 1;
-      if (samples > 1)
-        for (let i = 0; i < samples; i++) {
-          if (i) {
-            const earlier = between(now, then, i / samples);
-            painter.frame(ctx, earlier.words, earlier.cycle, W, H, background);
-          }
-          averageCtx.globalAlpha = 1 / (i + 1);
-          averageCtx.drawImage(source, 0, 0);
-        }
+      const moments = Array.from({ length: samples }, (_, i) => (i ? between(now, then, i / samples) : now));
+      painter.prepare(moments, W, H);
+      moments.forEach((moment, i) => {
+        missing = painter.frame(ctx, moment.words, moment.cycle, W, H, background);
+        if (samples === 1) return;
+        averageCtx.globalAlpha = 1 / (i + 1);
+        averageCtx.drawImage(source, 0, 0);
+      });
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, shown.texture);
       gl.activeTexture(gl.TEXTURE0);

@@ -78,7 +78,7 @@ function animate(piece: Piece, preset: Preset, v: number, alpha: number, side: n
   // these two come from the viewer's side and go back there
   if (preset === 'track') {
     piece.dx *= 1 + (1 - v) * 0.6;
-    piece.spacing = (1 - v) * fsize * 0.35;
+    if ([...piece.text].length > 1) piece.spacing = (1 - v) * fsize * 0.35;
     piece.blur = Math.max(piece.blur ?? 0, (1 - clamp(v)) * fsize * 0.06);
   }
   if (preset === 'slam') {

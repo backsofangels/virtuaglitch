@@ -48,6 +48,19 @@ $: text("<IN_A_WORLD OF_NOISE ONE_VOICE REMAINS>").font("bebas").fsize(230)
     song: '',
   },
   {
+    name: 'Steel trailer',
+    code: `setbpm(100)
+
+$: s("bd ~ ~ ~").gain(.8)
+$: text("<BUILT_TO FALL MADE_TO RISE>").font("anton").fsize(330)
+  .enter("<wipe slam wipe slam>").exit("wipe").ease("expo").anim(.25)
+  .shine(1).extrude(36).tilty(sine.range(-.06, .06).slow(4))
+  .shake("<.4 1 .4 1>").glitch("<0 [0 0 0 .7]>")
+  .motionblur(.6).glow(.5).film(.6)
+`,
+    song: '',
+  },
+  {
     name: 'Letter wave',
     code: `setbpm(60)
 
@@ -139,6 +152,7 @@ export const REFERENCE: Entry[] = [
   { name: 'stretchy', group: 'Look', args: "0.1..8", info: 'Stretches the height.', example: "text(\"hello world\").stretchy(2.5)", insert: ".stretchy(2.5)" },
   { name: 'skew', group: 'Look', args: "turns", info: 'Slants.', example: "text(\"hello world\").skew(.04)", insert: ".skew(.04)" },
   { name: 'outline', group: 'Look', args: "pixels", info: 'Hollow letters, outline only.', example: "text(\"hello world\").outline(4)", insert: ".outline(4)" },
+  { name: 'shine', group: 'Look', args: '0..1', info: 'Metal letters crossed by a light, once per event.', example: `text("hello world").shine(1)`, insert: '.shine(1)' },
   { name: 'box', group: 'Look', args: "CSS colour", info: 'Highlight box behind.', example: "text(\"hello world\").box(\"red\")", insert: ".box(\"red\")" },
   { name: 'underline', group: 'Look', args: "CSS colour", info: 'Underline.', example: "text(\"hello world\").underline(\"orange\")", insert: ".underline(\"orange\")" },
   { name: 'ghost', group: 'Look', args: "copies", info: 'Offset copies behind (echo).', example: "text(\"hello world\").ghost(4)", insert: ".ghost(4)" },
@@ -146,7 +160,7 @@ export const REFERENCE: Entry[] = [
   { name: 'wall', group: 'Composition', args: "rows", info: 'Fills the screen with repetitions.', example: "text(\"hello world\").wall(5)", insert: ".wall(5)" },
   { name: 'marquee', group: 'Composition', args: "screens per cycle", info: 'The word scrolls, repeated, without jumps.', example: "text(\"hello world\").marquee(.25)", insert: ".marquee(.25)" },
   { name: 'circle', group: 'Composition', args: "radius in pixels", info: 'Letters on a circle. Turn it with .rot().', example: "text(\"hello world\").circle(380).rot(saw.slow(4))", insert: ".circle(380).rot(saw.slow(4))" },
-  { name: 'shake', group: 'Camera', args: "0..1", info: 'Shakes the whole picture.', example: "text(\"hello world\").shake(\"0 0 0 .6\")", insert: ".shake(\"0 0 0 .6\")" },
+  { name: 'shake', group: 'Camera', args: "0..1", info: 'A hit that shakes the camera and dies out. Starts again with every event.', example: "text(\"hello world\").shake(\"0 0 0 .6\")", insert: ".shake(\"0 0 0 .6\")" },
   { name: 'camzoom', group: 'Camera', args: "0.1..6", info: 'Moves the whole picture closer or further.', example: "text(\"hello world\").camzoom(saw.range(1, 1.3))", insert: ".camzoom(saw.range(1, 1.3))" },
   { name: 'drift', group: 'Camera', args: '0..1', info: 'The camera floats slowly, as if held by hand.', example: `text("hello world").drift(.5)`, insert: '.drift(.5)' },
   { name: 'tiltx', group: '3D and media', args: "turns, max .24", info: 'Tilts in perspective around the horizontal axis.', example: "text(\"hello world\").tiltx(.15)", insert: ".tiltx(.15)" },
@@ -154,7 +168,7 @@ export const REFERENCE: Entry[] = [
   { name: 'fill', group: '3D and media', args: "file name", info: 'Picture or video inside the letters. Load the file in Media.', example: "text(\"hello\").fill(\"photo\")" },
   { name: 'knockout', group: '3D and media', args: 'CSS colour or file name', info: 'Negative space: the screen is covered and the letters are holes.', example: `text("hello").knockout("white")`, insert: '.knockout("white")' },
   { name: 'backdrop', group: '3D and media', args: "file name", info: 'Picture or video behind the words. Load the file in Media.', example: "text(\"hello\").backdrop(\"photo\")" },
-  { name: 'glitch', group: 'Effects', args: '0..1', info: 'Shifted bands and split colours, on the whole image.', example: `text("a").glitch("0 0 0 .8")`, insert: '.glitch("0 0 0 .8")' },
+  { name: 'glitch', group: 'Effects', args: '0..1', info: 'Torn bands, lost blocks and split colours, in bursts, on the whole image.', example: `text("a").glitch("0 0 0 .8")`, insert: '.glitch("0 0 0 .8")' },
   { name: 'kaleid', group: 'Effects', args: '2..24', info: 'Kaleidoscope. Reflects what is off centre: move the text with .x().', example: `text("a").x(.68).kaleid(8)`, insert: '.x(.68).kaleid(8)' },
   { name: 'glow', group: 'Effects', args: '0..1', info: 'Light spreads around bright shapes.', example: `text("a").color("orange").glow(.7)`, insert: '.glow(.7)' },
   { name: 'film', group: 'Effects', args: '0..1', info: 'Grain, darker corners and colour fringes near the edges.', example: `text("a").film(.6)`, insert: '.film(.6)' },

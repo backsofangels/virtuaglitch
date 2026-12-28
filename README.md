@@ -45,7 +45,7 @@ The full list, with an example for each function, is in the **Reference** tab of
 | Area | Functions |
 |---|---|
 | Text | `text` `line` `split` `block` `font` |
-| Look | `fsize` `weight` `color` `x` `y` `rot` `tracking` `stretchx` `stretchy` `skew` `outline` `box` `underline` `ghost` `extrude` |
+| Look | `fsize` `weight` `color` `x` `y` `rot` `tracking` `stretchx` `stretchy` `skew` `outline` `shine` `box` `underline` `ghost` `extrude` |
 | Composition | `wall` `marquee` `circle` |
 | Animation | `enter` `exit` `overlap` `ease` `anim` `stagger` `motionblur` |
 | Effects | `glitch` `kaleid` `trail` `glow` `film` |
@@ -82,6 +82,7 @@ text("<IN_A_WORLD OF_NOISE>").font("bebas").fsize(260)
   .motionblur(.7)             // blurs what moves
   .glow(.5).film(.6)          // light halo; grain, dark corners, colour fringes
   .drift(.4)                  // slow hand-held camera
+  .shine(1)                   // metal letters, crossed by a light
 ```
 
 `motionblur` draws moving words up to 16 times per frame: leave it out if the picture stutters.

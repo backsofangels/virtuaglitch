@@ -26,6 +26,7 @@ export interface Word extends Effects {
   anim?: number; // length of entrance and exit, in cycles
   age: number; // cycles since the event started
   duration: number; // length of the event, in cycles
+  shakeAge?: number; // cycles since the last hit of the shake, absent for a continuous pattern
   // value of an each* pattern for the piece at the given position (0..1 along the text)
   each?: (name: EachProp, position: number) => unknown;
 }
@@ -56,10 +57,11 @@ export function between(now: Moment, then: Moment, share: number): Moment {
     const age = Math.max(0, word.age - back); // a word just born is not mixed with nothing: cuts stay sharp
     const old = then.words.find((o) => o.text === word.text && Math.abs(now.cycle - word.age - (then.cycle - o.age)) < 1e-6);
     const moved: any = { ...word, age };
+    if (word.shakeAge !== undefined) moved.shakeAge = Math.max(0, word.shakeAge - back);
     if (old)
       for (const [key, value] of Object.entries(word)) {
         const from = (old as any)[key];
-        if (key === 'age' || key === 'duration' || typeof value !== 'number' || typeof from !== 'number') continue;
+        if (key === 'age' || key === 'shakeAge' || key === 'duration' || typeof value !== 'number' || typeof from !== 'number') continue;
         // a jump, such as a saw starting again, is not a movement
         if ((key === 'x' || key === 'y' || key === 'rot') && Math.abs(value - from) > 0.25) continue;
         moved[key] = value + (from - value) * share;
@@ -127,6 +129,7 @@ function toWords(haps: any[], cycle: number): Word[] {
       // a line of the song stays until the next one, and leaves over it
       age: value.since !== undefined ? cycle - value.since : whole ? cycle - Number(whole.begin) : 0,
       duration: value.until !== undefined ? value.until - value.since : value.since !== undefined ? Infinity : whole ? Number(whole.end) - Number(whole.begin) : 1,
+      shakeAge: value.shakeFrom === undefined ? undefined : cycle - Math.max(value.shakeFrom, value.since ?? (whole ? Number(whole.begin) : 0)),
       // later pieces look further ahead in time, so the values run along the text
       each: (name: EachProp, position: number) =>
         value[name]?.queryArc(cycle + position, cycle + position + 1e-6)[0]?.value,

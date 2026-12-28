@@ -32,7 +32,10 @@ function registerLive(name: string) {
         right.query(state.setSpan(hap.part)).flatMap((other: any) => {
           const part = hap.part.intersection(other.part);
           if (!part) return [];
-          return [new Hap(hap.whole, part, { ...hap.value, [name]: check(name, other.value) }, other.combineContext(hap))];
+          const value = { ...hap.value, [name]: check(name, other.value) };
+          // a shake is a hit that dies out, so its start counts too
+          if (name === 'shake') value.shakeFrom = other.whole && Number(other.whole.begin);
+          return [new Hap(hap.whole, part, value, other.combineContext(hap))];
         }),
       ),
     );
