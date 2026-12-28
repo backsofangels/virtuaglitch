@@ -90,12 +90,12 @@ void main() {
   vec2 fringe = centre * dot(centre, centre) * film * 0.012;
   vec3 c = vec3(textureLod(tex, uv - fringe, 0.0).r, textureLod(tex, uv, 0.0).g, textureLod(tex, uv + fringe, 0.0).b);
   if (glow > 0.0) {
-    vec3 halo = 0.2 * (soft(3.0) + soft(4.0) + soft(5.0) + soft(6.0) + soft(7.0));
+    // as in a lens: little right at the edge, and a long way out before it is gone
+    vec3 halo = 0.14 * soft(2.0) + 0.13 * soft(3.0) + 0.15 * soft(4.0) + 0.17 * soft(5.0) + 0.2 * soft(6.0) + 0.21 * soft(7.0);
     // light areas do not glow into the dark letters on them
     float around = dot(soft(7.0), vec3(0.2126, 0.7152, 0.0722));
-    halo *= 1.0 - smoothstep(0.3, 0.6, around);
-    // never as bright as the light itself, or it would fill the holes of the letters
-    halo = 0.6 * (1.0 - exp(-halo * glow * 2.6));
+    halo *= (1.0 - smoothstep(0.3, 0.6, around)) * glow;
+    halo = pow(halo, vec3(0.85)) * 0.8; // thin letters spread little light, but must show it
     // only around the shapes: added on top of them it would shift their colour
     c += halo * (1.0 - max(c.r, max(c.g, c.b)));
   }

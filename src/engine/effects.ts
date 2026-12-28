@@ -8,7 +8,7 @@ export const NUMBERS = {
   wall: [0, 0, 12], // rows of repeated words
   marquee: [0, -8, 8], // screen widths per cycle
   shake: [0, 0, 1], // camera
-  shine: [0, 0, 1], // metal, and a light that crosses it
+  shine: [0, 0, 1], // polished metal, and a light that crosses it
   camzoom: [1, 0.1, 6], // camera
   circle: [0, 0, 900], // radius in pixels
   ghost: [0, 0, 12], // trailing copies

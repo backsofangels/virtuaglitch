@@ -5,7 +5,7 @@ import { NUMBERS, type NumberEffect } from '../engine/effects';
 import type { Moment, Word } from '../engine/scene';
 import type { Media, Picture } from './media';
 import { cameraAt } from './camera';
-import { createPerspective } from './perspective';
+import { createSolid, type Solid } from './solid';
 
 // asking for a weight the file does not have would make the browser fake a bold
 const cssFont = ({ font, fsize }: Word, weight: number) => {
@@ -28,26 +28,29 @@ function cover(ctx: CanvasRenderingContext2D, picture: Picture, w: number, h: nu
 }
 
 export function createWordPainter(media: Media) {
-  // cut, filled or tilted words are drawn apart first: the letters, and what goes behind them
+  // cut, filled or solid words are drawn apart first: the letters, and what goes behind them
   const face = document.createElement('canvas');
   const faceCtx = face.getContext('2d')!;
   const under = document.createElement('canvas');
   const underCtx = under.getContext('2d')!;
+  // the instants of a solid word, averaged
+  const mean = document.createElement('canvas');
   // where wide blurs are made, in small
   const small = document.createElement('canvas');
   const smallCtx = small.getContext('2d')!;
   const measureCtx = document.createElement('canvas').getContext('2d')!;
-  // letters with their depth: slow to draw, so kept for the next frames
-  const extrusions = new Map<string, { canvas: HTMLCanvasElement; left: number; top: number; res: number }>();
-  // tilted words with their motion blur already in, for the current frame
-  const tilted = new Map<Word, HTMLCanvasElement>();
+  // solid words, with their motion blur already in, for the current frame
+  const solids = new Map<Word, HTMLCanvasElement>();
   const spare: HTMLCanvasElement[] = [];
   // negative space: one sheet over the screen, with the words cut out of it
   const sheet = document.createElement('canvas');
   const sheetCtx = sheet.getContext('2d')!;
-  let perspective: ReturnType<typeof createPerspective> | undefined;
+  let solid: ReturnType<typeof createSolid> | undefined;
   let used = new Set<string>();
   let missing = '';
+
+  // a loaded file wins over a colour of the same name
+  const isColour = (value: string) => !media.get(value) && CSS.supports('color', value);
 
   function picture(name: string) {
     used.add(name);
@@ -69,7 +72,7 @@ export function createWordPainter(media: Media) {
     if (piece.blur && piece.blur > 0.3) {
       // the browser blurs the whole canvas unless told where the letters are
       const { a, b } = ctx.getTransform(); // blur is in pixels of the canvas, the rest in those of the word
-      const extra = (piece.blur * 3) / Math.max(0.01, Math.hypot(a, b)) + (word.outline ?? 0) + (word.extrude ?? 0) + word.fsize * 0.5;
+      const extra = (piece.blur * 3) / Math.max(0.01, Math.hypot(a, b)) + (word.outline ?? 0) + word.fsize * 0.5;
       const half = ctx.measureText(piece.text).width / 2 + (Math.abs(piece.spacing ?? 0) * piece.text.length) / 2 + extra;
       ctx.beginPath();
       ctx.rect(-half, -word.fsize * 0.5 - extra, half * 2, word.fsize + extra * 2);
@@ -81,9 +84,8 @@ export function createWordPainter(media: Media) {
       ctx.translate(piece.spacing / 2, 0); // centred text counts the space after the last letter too
     }
     if (piece.mask !== undefined) {
-      // room for accents, outline and depth, so nothing pops in when the mask goes away
-      const extra = (word.outline ?? 0) + (word.extrude ?? 0);
-      const half = word.fsize * 0.65 + extra;
+      // room for accents and outline, so nothing pops in when the mask goes away
+      const half = word.fsize * 0.65 + (word.outline ?? 0);
       ctx.beginPath();
       ctx.rect(-1e4, -half, 2e4, half * 2);
       ctx.clip();
@@ -110,37 +112,8 @@ export function createWordPainter(media: Media) {
     return gradient;
   }
 
-  /** The piece with `extrude` pixels of depth, darker the further it goes. */
-  function extrusion(ctx: CanvasRenderingContext2D, word: Word, piece: Piece) {
-    const depth = Math.ceil(word.extrude!);
-    const pad = word.fsize * 0.5;
-    const width = ctx.measureText(piece.text).width + 2 * pad + depth;
-    const height = word.fsize * 1.8 + depth;
-    // big enough to stay sharp when scaled, never past what a canvas can hold
-    const res = Math.min(Math.max(1, Math.min(3, Math.ceil(piece.scale))), 4096 / width);
-    const near = word.shine ? 26 : 50; // per cent of the colour: metal is darker, its sides must be too
-    const key = [near, ctx.font, ctx.letterSpacing, ctx.fillStyle, depth, res, piece.text].join('|');
-    let found = extrusions.get(key);
-    if (!found) {
-      const canvas = Object.assign(document.createElement('canvas'), { width: Math.ceil(width * res), height: Math.ceil(height * res) });
-      found = { canvas, res, left: (width - depth) / 2, top: word.fsize * 0.9 };
-      const own = canvas.getContext('2d')!;
-      own.scale(res, res);
-      own.translate(found.left, found.top);
-      for (const name of ['font', 'letterSpacing', 'textAlign', 'textBaseline'] as const) (own as any)[name] = ctx[name];
-      for (let d = depth; d > 0; d -= 2) {
-        own.fillStyle = `color-mix(in srgb, ${ctx.fillStyle} ${Math.round(near * (1 - (0.65 * d) / depth))}%, black)`;
-        own.fillText(piece.text, d, d);
-      }
-      // the oldest goes: an animated colour or weight makes a new one every frame
-      if (extrusions.size >= 64) extrusions.delete(extrusions.keys().next().value!);
-      extrusions.set(key, found);
-    }
-    return found;
-  }
-
-  /** One copy of the word around the current origin, `depth` pixels of extrusion behind it. */
-  function pieces(ctx: CanvasRenderingContext2D, word: Word, list: Piece[], mode: Mode, depth = 0) {
+  /** One copy of the word around the current origin. */
+  function pieces(ctx: CanvasRenderingContext2D, word: Word, list: Piece[], mode: Mode) {
     const base = { letterSpacing: ctx.letterSpacing, textAlign: ctx.textAlign, textBaseline: ctx.textBaseline, fillStyle: ctx.fillStyle };
     for (const piece of list) {
       if (piece.alpha < FAINT) continue;
@@ -162,7 +135,7 @@ export function createWordPainter(media: Media) {
         smallCtx.clearRect(0, 0, sw + 1, sh + 1);
         for (const name of ['letterSpacing', 'textAlign', 'textBaseline', 'fillStyle'] as const) (smallCtx as any)[name] = base[name];
         smallCtx.setTransform(new DOMMatrix().scale(1 / shrink).multiply(matrix));
-        pieces(smallCtx, word, [{ ...piece, alpha: 1, blur: piece.blur! / shrink }], mode, depth);
+        pieces(smallCtx, word, [{ ...piece, alpha: 1, blur: piece.blur! / shrink }], mode);
         ctx.filter = 'none';
         ctx.resetTransform();
         ctx.drawImage(small, 0, 0, sw, sh, 0, 0, sw * shrink, sh * shrink);
@@ -173,21 +146,13 @@ export function createWordPainter(media: Media) {
       if (piece.reveal && mode !== 'cut') {
         // generous around the text: script fonts stick out of their measured width
         const width = ctx.measureText(piece.text).width + word.fsize * 0.4;
-        if (depth) {
-          const [from, to] = piece.reveal;
-          ctx.beginPath();
-          ctx.rect((from - 0.5) * width, -2 * word.fsize, (to - from) * width, 4 * word.fsize);
-          ctx.clip();
-        } else ctx.fillStyle = uncover(ctx, piece.reveal, width, word.fsize * 0.45);
+        ctx.fillStyle = uncover(ctx, piece.reveal, width, word.fsize * 0.45);
       }
       if (mode === 'stroke') {
         ctx.strokeStyle = ctx.fillStyle;
         ctx.lineWidth = word.outline! * 2;
         ctx.lineJoin = 'round';
         ctx.strokeText(piece.text, 0, 0);
-      } else if (depth) {
-        const { canvas, left, top, res } = extrusion(ctx, word, piece);
-        ctx.drawImage(canvas, -left, -top, canvas.width / res, canvas.height / res);
       } else ctx.fillText(piece.text, 0, 0);
       ctx.restore();
     }
@@ -216,18 +181,17 @@ export function createWordPainter(media: Media) {
     }
   }
 
-  /** Box, underline, echo and extrusion. */
+  /** Box, underline and echo. */
   function behind(ctx: CanvasRenderingContext2D, word: Word, list: Piece[]) {
     if (word.box || word.underline) marks(ctx, word, list);
     const copies = Math.round(word.ghost ?? 0);
     for (let i = copies; i > 0; i--) {
       ctx.save();
-      ctx.globalAlpha = 0.5 * (1 - (i - 1) / copies);
-      ctx.translate(-i * word.fsize * 0.07, -i * word.fsize * 0.07);
+      ctx.globalAlpha = 0.45 * (1 - (i - 1) / copies) ** 2;
+      ctx.translate(0, -i * word.fsize * 0.17);
       pieces(ctx, word, list, 'fill');
       ctx.restore();
     }
-    if (word.extrude) pieces(ctx, word, list, 'fill', word.extrude);
   }
 
   type Layer = (ctx: CanvasRenderingContext2D, word: Word, list: Piece[]) => void;
@@ -314,62 +278,42 @@ export function createWordPainter(media: Media) {
     ctx.restore();
   }
 
-  /** Turns the letters into metal and moves a light across them, once per event or once per cycle. */
-  function shine(ctx: CanvasRenderingContext2D, word: Word, w: number, h: number) {
+  const isSolid = (word: Word) => !!(word.tiltx || word.tilty || word.extrude || word.shine);
+  const hasBehind = (word: Word) => !!(word.box || word.underline || word.ghost);
+
+  /** How the word is lit and turned. The light crosses it once per event, or once per cycle. */
+  function solidLook(word: Word, w: number, h: number): Solid {
     // where the lines are once everything has arrived
     const list = arrange(measureCtx, { ...word, enter: undefined, exit: undefined, each: undefined }, w, h);
     const crowd = word.wall || word.marquee;
+    const unit = word.fsize * Math.max(0.1, ...list.map((p) => p.scale)) * (word.stretchy ?? 1);
     const lines = word.text.split('\n').map((line) => measureCtx.measureText(line).width);
-    const halfW = crowd ? w / 2 : word.circle || ((word.block ? word.block * w : Math.max(...lines)) / 2) * (word.stretchx ?? 1);
-    const halfH = crowd ? h / 2 : word.circle || Math.max(...list.map((p) => Math.abs(p.dy) + p.scale * word.fsize * 0.4)) * (word.stretchy ?? 1);
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-atop';
-    if (crowd) ctx.translate(w / 2, h / 2);
-    else ctx.translate(word.x * w, word.y * h);
-    ctx.rotate(word.rot * 2 * Math.PI);
-    const far = 2 * Math.hypot(w, h);
-    // brushed metal: light from above, a dark horizon, some light from the floor
-    const metal = (middle: number, half: number, top: number, bottom: number) => {
-      const shade = ctx.createLinearGradient(0, middle - half, 0, middle + half);
-      for (const [at, dark] of [[0, 0.12], [0.45, 0.38], [0.55, 0.62], [1, 0.3]]) shade.addColorStop(at, `rgba(0, 0, 0, ${dark * word.shine!})`);
-      ctx.fillStyle = shade;
-      ctx.fillRect(-far, top, 2 * far, bottom - top);
-    };
-    const rows = [...new Map(list.map((p) => [Math.round(p.dy), p])).values()];
-    if (crowd || word.circle || rows.length < 2) metal(0, halfH, -far, far);
-    else
-      rows.forEach((p, i) => {
-        const [tall, half] = [word.stretchy ?? 1, 0.575 * word.fsize * p.scale];
-        // the outer lines reach further, for pieces still on their way
-        metal(p.dy * tall, half * 0.7 * tall, i ? (p.dy - half) * tall : -far, i < rows.length - 1 ? (p.dy + half) * tall : far);
-      });
+    const half = crowd ? w / 2 : word.circle || ((word.block ? word.block * w : Math.max(...lines)) / 2) * (word.stretchx ?? 1);
     // waits for the entrance, then crosses and leaves a pause
     const period = Math.min(1, Math.max(0.25, word.duration));
     const t = word.age >= word.duration ? 1 : Math.min(1, Math.max(0, (((word.age % period) / period) - 0.1) / 0.65));
-    const reach = halfW + halfH + word.fsize;
-    const band = word.fsize * 0.4 + halfW * 0.15;
-    ctx.transform(1, 0, -0.4, 1, (EASES.smooth(t) * 2 - 1) * reach, 0);
-    const light = ctx.createLinearGradient(-band, 0, band, 0);
-    for (const [at, a] of [[0, 0], [0.3, 0.25], [0.44, 1], [0.54, 1], [0.66, 0.2], [0.74, 0.2], [0.78, 0.75], [0.82, 0.12], [1, 0]])
-      light.addColorStop(at, `rgba(255, 255, 255, ${a * word.shine!})`);
-    ctx.fillStyle = light;
-    ctx.fillRect(-band, -far, 2 * band, 2 * far);
-    ctx.restore();
+    return {
+      tiltx: word.tiltx ?? 0,
+      tilty: word.tilty ?? 0,
+      depth: word.extrude ?? 0,
+      metal: word.shine ?? 0,
+      unit,
+      x: crowd ? 0 : (word.x - 0.5) * w,
+      y: crowd ? 0 : (word.y - 0.5) * h,
+      light: (EASES.smooth(t) * 2 - 1) * (half / unit + 1.2),
+    };
   }
 
-  const isTilted = (word: Word) => !!(word.tiltx || word.tilty);
+  const clean = (canvas: HTMLCanvasElement, w: number, h: number) => {
+    const ctx = canvas.getContext('2d')!;
+    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+    else ctx.clearRect(0, 0, w, h);
+    return ctx;
+  };
 
-  /** The word alone, before any tilt, on the `under` canvas. */
+  /** The letters alone, flat, on the `face` canvas. */
   function flat(word: Word, inside: Picture | undefined, cycle: number, w: number, h: number) {
-    for (const canvas of [face, under]) {
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-    }
-    faceCtx.clearRect(0, 0, w, h);
-    underCtx.clearRect(0, 0, w, h);
-    paint(underCtx, word, cycle, w, h, behind);
+    clean(face, w, h);
     if (word.outline) {
       // thick stroke, then the letters cut out of it: variable fonts overlap their own contours
       paint(faceCtx, word, cycle, w, h, (c, one, list) => pieces(c, one, list, 'stroke'));
@@ -381,56 +325,57 @@ export function createWordPainter(media: Media) {
       cover(faceCtx, inside, w, h);
     }
     faceCtx.globalCompositeOperation = 'source-over';
-    if (word.shine) shine(faceCtx, word, w, h);
-    underCtx.drawImage(face, 0, 0);
-    return under;
+    return face;
   }
 
-  /** Tilting is slow: with motion blur, the instants are averaged flat and tilted once. */
+  /** Solid words are slow: with motion blur, the instants are averaged flat and made solid once. */
   function prepare(moments: Moment[], w: number, h: number) {
-    tilted.clear();
-    if (moments.length < 2) return;
+    solids.clear();
     let count = 0;
     moments[0].words.forEach((word, index) => {
-      if (!isTilted(word)) return;
-      const canvas = (spare[count++] ??= document.createElement('canvas'));
-      Object.assign(canvas, { width: w, height: h }); // clears it too
-      const ctx = canvas.getContext('2d')!;
+      if (!isSolid(word)) return;
       const inside = word.fill ? picture(word.fill) : undefined;
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 1 / moments.length;
-      for (const moment of moments) ctx.drawImage(flat(moment.words[index], inside, moment.cycle, w, h), 0, 0);
-      const result = (perspective ??= createPerspective())(canvas, word.tiltx ?? 0, word.tilty ?? 0);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'copy';
-      ctx.drawImage(result, 0, 0);
-      for (const moment of moments) tilted.set(moment.words[index], canvas);
+      const canvas = (spare[count++] ??= document.createElement('canvas'));
+      const ctx = clean(canvas, w, h);
+      const look = solidLook(word, w, h);
+      const render = (solid ??= createSolid());
+      const average = (one: (moment: Moment) => HTMLCanvasElement) => {
+        if (moments.length < 2) return one(moments[0]);
+        const sum = clean(mean, w, h);
+        sum.globalCompositeOperation = 'lighter';
+        sum.globalAlpha = 1 / moments.length;
+        for (const moment of moments) sum.drawImage(one(moment), 0, 0);
+        return mean;
+      };
+      if (hasBehind(word)) {
+        const back = average((moment) => {
+          clean(under, w, h);
+          paint(underCtx, moment.words[index], moment.cycle, w, h, behind);
+          return under;
+        });
+        ctx.drawImage(render(back, { ...look, depth: 0, metal: 0 }), 0, 0);
+      }
+      ctx.drawImage(render(average((moment) => flat(moment.words[index], inside, moment.cycle, w, h)), look), 0, 0);
+      for (const moment of moments) solids.set(moment.words[index], canvas);
     });
   }
 
   function draw(ctx: CanvasRenderingContext2D, word: Word, cycle: number, w: number, h: number) {
     const inside = word.fill ? picture(word.fill) : undefined;
-    const done = tilted.get(word);
-    if (done) ctx.drawImage(done, 0, 0);
-    else if (!word.outline && !inside && !word.shine && !isTilted(word))
-      paint(ctx, word, cycle, w, h, (c, one, list) => {
-        behind(c, one, list);
-        pieces(c, one, list, 'fill');
-      });
-    else {
-      const picture = flat(word, inside, cycle, w, h);
-      ctx.drawImage(isTilted(word) ? (perspective ??= createPerspective())(picture, word.tiltx ?? 0, word.tilty ?? 0) : picture, 0, 0);
-    }
+    const done = solids.get(word);
+    if (done) return ctx.drawImage(done, 0, 0);
+    if (hasBehind(word)) paint(ctx, word, cycle, w, h, behind);
+    if (word.outline || inside) ctx.drawImage(flat(word, inside, cycle, w, h), 0, 0);
+    else paint(ctx, word, cycle, w, h, (c, one, list) => pieces(c, one, list, 'fill'));
   }
 
   /** Draws the sheet for the knockout words, and returns the words that could not be cut from it. */
   function negative(ctx: CanvasRenderingContext2D, words: Word[], cycle: number, w: number, h: number) {
     const value = words.find((word) => word.knockout)?.knockout;
     if (!value) return words;
-    // a loaded file wins over a colour of the same name
-    const isColour = !media.get(value) && CSS.supports('color', value);
-    const image = isColour ? undefined : picture(value);
-    if (!isColour && !image) return words; // not there yet: plain words, never a black screen
+    const flood = isColour(value);
+    const image = flood ? undefined : picture(value);
+    if (!flood && !image) return words; // not there yet: plain words, never a black screen
 
     if (sheet.width !== w || sheet.height !== h) {
       sheet.width = w;
@@ -470,7 +415,15 @@ export function createWordPainter(media: Media) {
       ctx.scale(camera.zoom, camera.zoom);
       ctx.translate(-w / 2, -h / 2);
       const behind = words.find((word) => word.backdrop)?.backdrop;
-      const scenery = behind ? picture(behind) : undefined;
+      const flood = !!behind && isColour(behind);
+      const scenery = behind && !flood ? picture(behind) : undefined;
+      if (flood) {
+        ctx.save();
+        ctx.resetTransform(); // a colour has no edges to show
+        ctx.fillStyle = behind;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
       if (scenery) {
         ctx.save();
         // shortcut: fixed dimming so text stays readable, add a control if a show wants it brighter

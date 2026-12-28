@@ -144,7 +144,7 @@ Load them in the **Media** tab; each one gets a name taken from its file.
 
 ```js
 text("CITY").font("anton").fsize(500).fill("skyline")   // inside the letters
-text("NOW").backdrop("skyline")                          // behind, dimmed
+text("NOW").backdrop("skyline")                          // behind, dimmed; a colour works too: .backdrop("#1f2cff")
 text("VOID").fsize(600).knockout("white")               // negative space: full screen, letters cut out
 text("VOID").knockout("skyline").backdrop("sea")        // the backdrop shows through the holes
 ```
@@ -209,7 +209,7 @@ is the reverb.
 | Tab | What it does |
 |---|---|
 | Song | song lyrics and current line |
-| Patterns | ready-made examples and your saved ones (new, duplicate, delete); "Previous work" brings back the last work replaced by loading something, only one |
+| Patterns | ready-made examples, which start at once unless your own work is on air, and your saved ones (new, duplicate, delete); "Previous work" brings back the last work replaced by loading something, only one |
 | Effects | one click adds the effect to the code |
 | Media | pictures and videos to use inside the letters, around them or behind |
 | Reference | every added function, with search |
@@ -248,7 +248,7 @@ npm run preview   # try the build locally
 
 - `src/engine`: from code to "what to draw at time t" (no DOM)
 - `src/audio`: sound, through Strudel's `superdough`
-- `src/render`: text on a 2D canvas, pictures and videos, perspective, WebGL2 shader, flash limiter
+- `src/render`: text on a 2D canvas, pictures and videos, solid 3D letters (`solid.ts`), WebGL2 shader, flash limiter
 - `src/ui`: editor, buttons, keys, tabs (`panel.ts`), saving (`store.ts`), examples and reference (`library.ts`)
 
 TypeScript and Vite, no framework. Every push to `main` runs tests and build, then publishes to GitHub Pages

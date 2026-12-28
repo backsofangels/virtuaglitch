@@ -70,6 +70,7 @@ const renderer = createRenderer($<HTMLCanvasElement>('canvas'), media);
 
 const lyrics = $<HTMLTextAreaElement>('lyrics');
 let songWaiting = false;
+let onAir = ''; // the code last applied
 const showLine = ({ index, count }: { index: number; count: number }) =>
   ($('where').textContent = `line ${index + 1} of ${count}`);
 lyrics.oninput = () => {
@@ -95,6 +96,15 @@ const panel = createPanel({
     const next = insertCall(doc.toString(), doc.lineAt(selection.main.head).number - 1, call);
     editor.dispatch({ changes: { from: 0, to: doc.length, insert: next.code }, selection: { anchor: next.end }, scrollIntoView: true });
     editor.focus();
+  },
+  tryOut() {
+    if (engine.running() && !EXAMPLES.some(({ code }) => code === onAir)) return;
+    engine.stop(); // from the first word
+    if (songWaiting) showLine(engine.setSong(lyrics.value));
+    songWaiting = false;
+    while (engine.step(-1).index); // and the first line
+    showLine(engine.step(-1));
+    void run();
   },
   apply({ fontSize, lineNumbers, wrap, format, background }) {
     editor.dispatch({
@@ -138,10 +148,12 @@ const showError = (message = '') =>
 async function run() {
   // a sound engine that fails must not stop the words
   await startAudio().catch((e) => console.warn('audio unavailable', e));
-  const error = await engine.evaluate(editor.state.doc.toString());
+  const code = editor.state.doc.toString();
+  const error = await engine.evaluate(code);
   showError(error);
   bpm.value = String(Math.round(engine.bpm()));
   if (error) return;
+  onAir = code;
   if (songWaiting) showLine(engine.setSong(lyrics.value));
   songWaiting = false;
   runButton.classList.remove('dirty');

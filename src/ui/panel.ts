@@ -10,6 +10,7 @@ export interface Desk {
   read(): Project;
   write(project: Project): void;
   insert(code: string): void;
+  tryOut(): void; // plays what was just loaded, unless the user's own work is on air
   apply(settings: Settings): void;
   png(done: (blob: Blob | null) => void): void;
   media: Media;
@@ -96,8 +97,8 @@ export function createPanel(desk: Desk) {
   });
 
   // patterns
-  const patternRow = (pattern: Saved, remove?: () => void, duplicate?: () => void) => {
-    const open = h('button', { className: 'item', onclick: () => load(pattern, `Loaded "${pattern.name}".`) }, pattern.name);
+  const patternRow = (pattern: Saved, remove?: () => void, duplicate?: () => void, then = () => {}) => {
+    const open = h('button', { className: 'item', onclick: () => (load(pattern, `Loaded "${pattern.name}".`), then()) }, pattern.name);
     const row = h('li', {}, open);
     if (remove) {
       // two clicks: the first only asks
@@ -146,7 +147,7 @@ export function createPanel(desk: Desk) {
     persist();
   };
   $('new').onclick = () => load({ code: 'text("hello")\n', song: '' }, 'New pattern.');
-  $('examples').replaceChildren(...EXAMPLES.map((pattern) => patternRow(pattern)));
+  $('examples').replaceChildren(...EXAMPLES.map((pattern) => patternRow(pattern, undefined, undefined, desk.tryOut)));
   listSaved();
 
   // another open tab saved something: take its list, so ours does not overwrite it
