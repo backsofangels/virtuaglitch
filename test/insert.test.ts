@@ -26,17 +26,16 @@ it('jumps between the $: blocks, wrapping around', () => {
   expect(nextBlock('text("a")', 0, 1)).toBeUndefined();
 });
 
-it('gives working code for every effect on every example', async () => {
+it.each(EXAMPLES)('gives working code for every effect on $name', async ({ code }) => {
   const engine = createEngine();
-  for (const { code } of EXAMPLES)
-    for (const { insert } of REFERENCE.filter((e) => e.insert))
-      for (const line of [0, code.split('\n').length - 1]) {
-        const next = add(code, line).replace('.glitch(1)', insert!);
-        expect([next, await engine.evaluate(next)]).toEqual([next, undefined]);
-        // one line added, nothing else touched
-        const added = next.split('\n');
-        const without = (i: number) => added.filter((_, j) => j !== i).join('\n').trimEnd();
-        expect(added.some((l, i) => l === `  ${insert}` && without(i) === code.trimEnd())).toBe(true);
-      }
+  for (const { insert } of REFERENCE.filter((e) => e.insert))
+    for (const line of [0, code.split('\n').length - 1]) {
+      const next = add(code, line).replace('.glitch(1)', insert!);
+      expect([next, await engine.evaluate(next)]).toEqual([next, undefined]);
+      // one line added, nothing else touched
+      const added = next.split('\n');
+      const without = (i: number) => added.filter((_, j) => j !== i).join('\n').trimEnd();
+      expect(added.some((l, i) => l === `  ${insert}` && without(i) === code.trimEnd())).toBe(true);
+    }
   engine.stop();
 });
